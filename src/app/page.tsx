@@ -1,261 +1,170 @@
-export default function Home() {
-  const pipeline = [
-    {
-      phase: "01",
-      title: "Knowledge Base Ingestion",
-      description:
-        "Parse the KB document and generate structured test cases with expected answers — no manual copy-paste.",
-      tags: ["Claude API", "JSON Schema", "Auto-generated"],
-    },
-    {
-      phase: "02",
-      title: "Live Call Simulation",
-      description:
-        "A voice agent dials the bot's number, speaks each test question, and records the response — fully unattended.",
-      tags: ["Vapi / Retell", "Twilio", "Parallel calls"],
-    },
-    {
-      phase: "03",
-      title: "Transcript Retrieval",
-      description:
-        "Pull transcripts automatically from Sprinklr by call ID or timestamp, with agent-side recording as a fallback.",
-      tags: ["Sprinklr API", "Auto-transcription", "Dual-source"],
-    },
-    {
-      phase: "04",
-      title: "AI Scoring",
-      description:
-        "Score each answer correct / partial / wrong using a fixed rubric and judge prompt. Critical-question failures halt the run.",
-      tags: ["LLM Judge", "Rubric-based", "Critical-flag"],
-    },
-    {
-      phase: "05",
-      title: "Report & Retest",
-      description:
-        "Generate a pass/fail report and trigger a retest loop for failed cases. Human review on flagged items only.",
-      tags: ["Automated report", "Retest loop", "Human-in-the-loop"],
-    },
-  ];
+"use client";
 
-  const coverageItems = [
-    "In-KB questions",
-    "Out-of-KB (hallucination check)",
-    "Caller interruptions",
-    "Background noise",
-    "Egyptian Arabic & code-switching",
-    "Human escalation requests",
-    "Response latency",
-    "2–3 runs per case",
-  ];
+import Image from "next/image";
+import { useState, useRef } from "react";
+
+export default function Home() {
+  const [files, setFiles] = useState<File[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const accepted = [".pdf", ".docx", ".doc", ".txt", ".xlsx", ".csv"];
+
+  function addFiles(incoming: FileList | null) {
+    if (!incoming) return;
+    const next = Array.from(incoming).filter((f) => !files.find((e) => e.name === f.name));
+    setFiles((prev) => [...prev, ...next]);
+  }
+
+  function removeFile(name: string) {
+    setFiles((prev) => prev.filter((f) => f.name !== name));
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    addFiles(e.dataTransfer.files);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (files.length === 0) return;
+    alert(`${files.length} file(s) queued for processing.`);
+  }
 
   return (
-    <div className="min-h-screen bg-white font-sans">
-      {/* Nav */}
-      <header className="border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div
-              className="h-8 w-8 rounded-sm flex items-center justify-center text-white text-xs font-bold"
-              style={{ backgroundColor: "#0075BE" }}
-            >
-              IST
-            </div>
-            <span className="text-sm font-semibold text-gray-900 tracking-tight">
-              IST Networks
-            </span>
-            <span className="text-gray-300 text-sm">|</span>
-            <span className="text-sm text-gray-500">Voice Bot Automation</span>
-          </div>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-100 px-6 py-4">
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
+          <Image
+            src="/ist-logo.png"
+            alt="IST Networks — a Teleperformance Company"
+            width={80}
+            height={57}
+            priority
+          />
           <span className="text-xs text-gray-400 hidden sm:block">
-            A Teleperformance Company
+            Voice Bot Test Automation
           </span>
         </div>
       </header>
 
-      {/* Hero */}
-      <section
-        className="py-24 px-6"
-        style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}
-      >
-        <div className="max-w-6xl mx-auto">
-          <p className="text-sm font-medium tracking-widest uppercase text-blue-200 mb-4">
-            Conversational AI Quality
-          </p>
-          <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight max-w-3xl mb-6">
-            Voice Bot Test Automation
-          </h1>
-          <p className="text-lg text-blue-100 max-w-2xl leading-relaxed mb-10">
-            From KB to call to score — a fully automated IVR testing pipeline that
-            replaces manual file-shuffling with one-click regression testing across
-            Arabic, English, and mixed-dialect interactions.
-          </p>
-          <div className="flex flex-wrap gap-4">
-            <a
-              href="#pipeline"
-              className="inline-flex items-center gap-2 bg-white text-sm font-semibold px-6 py-3 rounded-full transition-opacity hover:opacity-90"
-              style={{ color: "#0075BE" }}
-            >
-              View Pipeline
-            </a>
-            <a
-              href="#coverage"
-              className="inline-flex items-center gap-2 border border-white/40 text-white text-sm font-semibold px-6 py-3 rounded-full hover:bg-white/10 transition-colors"
-            >
-              Test Coverage
-            </a>
+      {/* Main */}
+      <main className="flex-1 flex items-center justify-center px-6 py-16">
+        <div className="w-full max-w-2xl">
+          <div className="mb-8">
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+              Upload Knowledge Base
+            </h1>
+            <p className="text-sm text-gray-500">
+              Upload the KB files to generate test cases. Accepted formats: PDF,
+              DOCX, TXT, XLSX, CSV.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* Stats */}
-      <section className="border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-2 sm:grid-cols-4 gap-8">
-          {[
-            { value: "5", label: "Pipeline phases" },
-            { value: "100%", label: "Trigger automation" },
-            { value: "3×", label: "Runs per test case" },
-            { value: "10+", label: "Test scenario types" },
-          ].map((s) => (
-            <div key={s.label}>
-              <p className="text-3xl font-bold" style={{ color: "#0075BE" }}>
-                {s.value}
-              </p>
-              <p className="text-sm text-gray-500 mt-1">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Pipeline */}
-      <section id="pipeline" className="py-20 px-6 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-xs font-semibold tracking-widest uppercase text-gray-400 mb-2">
-            Automation Pipeline
-          </p>
-          <h2 className="text-2xl font-bold text-gray-900 mb-12">
-            End-to-end, one trigger
-          </h2>
-
-          <div className="flex flex-col gap-4">
-            {pipeline.map((step, i) => (
-              <div
-                key={step.phase}
-                className="bg-white rounded-xl border border-gray-100 p-6 flex flex-col sm:flex-row sm:items-center gap-4 shadow-sm"
-              >
-                <div
-                  className="text-3xl font-black tabular-nums shrink-0 w-12"
-                  style={{ color: i === 0 ? "#0075BE" : "#cbd5e1" }}
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Drop zone */}
+            <div
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors px-8 py-14 text-center ${
+                dragging
+                  ? "border-[#0075BE] bg-blue-50"
+                  : "border-gray-200 bg-white hover:border-[#0075BE] hover:bg-blue-50/40"
+              }`}
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                multiple
+                accept={accepted.join(",")}
+                className="sr-only"
+                onChange={(e) => addFiles(e.target.files)}
+              />
+              <div className="flex flex-col items-center gap-3 pointer-events-none">
+                <svg
+                  className="w-10 h-10 text-gray-300"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  viewBox="0 0 24 24"
                 >
-                  {step.phase}
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-base font-semibold text-gray-900 mb-1">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-gray-500 leading-relaxed">
-                    {step.description}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 16v-8m0 0-3 3m3-3 3 3M4.5 19.5h15a1.5 1.5 0 0 0 0-3h-15a1.5 1.5 0 0 0 0 3Z"
+                  />
+                </svg>
+                <div>
+                  <p className="text-sm font-medium text-gray-700">
+                    Drop files here or{" "}
+                    <span style={{ color: "#0075BE" }}>browse</span>
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    PDF, DOCX, TXT, XLSX, CSV
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2 shrink-0">
-                  {step.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="text-xs px-2.5 py-1 rounded-full bg-blue-50 font-medium"
-                      style={{ color: "#0075BE" }}
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </div>
 
-      {/* Test Coverage */}
-      <section id="coverage" className="py-20 px-6">
-        <div className="max-w-6xl mx-auto grid sm:grid-cols-2 gap-16 items-start">
-          <div>
-            <p className="text-xs font-semibold tracking-widest uppercase text-gray-400 mb-2">
-              Test Coverage
-            </p>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              Beyond happy-path questions
-            </h2>
-            <p className="text-gray-500 leading-relaxed text-sm">
-              The deck covers in-KB Q&A well. The full automation layer adds the
-              edge cases that reveal real production risk — hallucination, dialect
-              variance, latency, and escalation paths.
-            </p>
-          </div>
-          <ul className="grid grid-cols-1 gap-3">
-            {coverageItems.map((item) => (
-              <li key={item} className="flex items-center gap-3 text-sm text-gray-700">
-                <span
-                  className="h-1.5 w-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: "#0075BE" }}
-                />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+            {/* File list */}
+            {files.length > 0 && (
+              <ul className="space-y-2">
+                {files.map((f) => (
+                  <li
+                    key={f.name}
+                    className="flex items-center justify-between bg-white rounded-lg border border-gray-100 px-4 py-3 text-sm"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="shrink-0 text-xs font-bold uppercase px-2 py-0.5 rounded"
+                        style={{ background: "#e8f3fb", color: "#0075BE" }}
+                      >
+                        {f.name.split(".").pop()}
+                      </span>
+                      <span className="truncate text-gray-700">{f.name}</span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0 ml-4">
+                      <span className="text-xs text-gray-400">
+                        {(f.size / 1024).toFixed(0)} KB
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeFile(f.name)}
+                        className="text-gray-300 hover:text-red-400 transition-colors"
+                        aria-label="Remove file"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-      {/* Next Steps */}
-      <section className="py-20 px-6 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-xs font-semibold tracking-widest uppercase text-gray-400 mb-2">
-            Suggested Next Steps
-          </p>
-          <h2 className="text-2xl font-bold text-gray-900 mb-10">
-            Start the pilot
-          </h2>
-          <div className="grid sm:grid-cols-3 gap-6">
-            {[
-              {
-                n: "1",
-                title: "Define test-case schema",
-                body: "Agree on the JSON format that flows from KB parser through to the scoring engine.",
-              },
-              {
-                n: "2",
-                title: "Write the scoring rubric",
-                body: "Lock the judge prompt and rubric. Validate against 30 hand-scored answers before trusting it.",
-              },
-              {
-                n: "3",
-                title: "Run the first batch end-to-end",
-                body: "Design the step-by-step pilot pipeline and execute the first fully automated test run.",
-              },
-            ].map((step) => (
-              <div
-                key={step.n}
-                className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm"
-              >
-                <span
-                  className="text-xs font-bold tracking-widest uppercase"
-                  style={{ color: "#0075BE" }}
-                >
-                  Step {step.n}
-                </span>
-                <h3 className="text-base font-semibold text-gray-900 mt-2 mb-2">
-                  {step.title}
-                </h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{step.body}</p>
-              </div>
-            ))}
-          </div>
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={files.length === 0}
+              className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity disabled:opacity-40"
+              style={{ backgroundColor: "#0075BE" }}
+            >
+              {files.length === 0
+                ? "Add files to continue"
+                : `Process ${files.length} file${files.length > 1 ? "s" : ""}`}
+            </button>
+          </form>
         </div>
-      </section>
+      </main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 py-8 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400">
-          <span>IST Networks — A Teleperformance Company</span>
-          <span>Architects of bold experiences and engineers of real outcomes</span>
-        </div>
+      <footer className="py-6 px-6 text-center text-xs text-gray-300">
+        IST Networks — a Teleperformance Company
       </footer>
     </div>
   );
