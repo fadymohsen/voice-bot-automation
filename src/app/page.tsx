@@ -35,18 +35,23 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-6 py-4">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
+      <header className="bg-white border-b border-gray-100 px-6 py-0">
+        <div className="max-w-2xl mx-auto flex items-center justify-between h-16">
           <Image
             src="/ist-logo.png"
             alt="IST Networks — a Teleperformance Company"
-            width={80}
-            height={57}
+            width={56}
+            height={40}
             priority
           />
-          <span className="text-xs text-gray-400 hidden sm:block">
-            Voice Bot Test Automation
-          </span>
+          <div className="text-right">
+            <p className="text-sm font-semibold text-gray-800 leading-tight">
+              Voice Bot Test Automation
+            </p>
+            <p className="text-xs text-gray-400 leading-tight">
+              Quality Management
+            </p>
+          </div>
         </div>
       </header>
 
