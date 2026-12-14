@@ -114,7 +114,7 @@ export default function Home() {
             { value: "5", label: "Pipeline phases" },
             { value: "100%", label: "Trigger automation" },
             { value: "3×", label: "Runs per test case" },
-            { value: "8+", label: "Test scenario types" },
+            { value: "10+", label: "Test scenario types" },
           ].map((s) => (
             <div key={s.label}>
               <p className="text-3xl font-bold" style={{ color: "#0075BE" }}>
