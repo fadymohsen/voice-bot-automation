@@ -102,26 +102,6 @@ export default function Home() {
           <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-4 max-w-2xl">
             Voice Bot Test Automation
           </h1>
-          <p className="text-blue-100 text-lg max-w-xl mb-12 leading-relaxed">
-            From knowledge base to pass/fail report — fully automated, end-to-end IVR testing.
-          </p>
-
-          {/* Steps */}
-          <div className="grid sm:grid-cols-5 gap-3 mb-12">
-            {steps.map((s, i) => (
-              <div key={s.n} className="relative">
-                {/* Connector line */}
-                {i < steps.length - 1 && (
-                  <div className="hidden sm:block absolute top-5 left-full w-3 h-px bg-white/20 z-10" />
-                )}
-                <div className="bg-white/10 hover:bg-white/15 transition-colors rounded-xl p-4 h-full border border-white/10">
-                  <span className="text-xs font-black text-blue-200 mb-2 block">{s.n}</span>
-                  <p className="text-sm font-semibold text-white leading-snug">{s.title}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
           {/* CTA */}
           <button
             onClick={scrollToForm}
