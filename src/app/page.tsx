@@ -56,8 +56,19 @@ export default function Home() {
       </header>
 
       {/* Main */}
-      <main className="flex-1 flex items-center justify-center px-6 py-16">
-        <div className="w-full max-w-2xl">
+      <main className="flex-1 flex items-center justify-center px-6 py-16 relative overflow-hidden">
+        {/* Background logo watermark */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+          <Image
+            src="/ist-logo.png"
+            alt=""
+            width={600}
+            height={424}
+            className="opacity-[0.04]"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="w-full max-w-2xl relative">
           <div className="mb-8">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Upload Knowledge Base
