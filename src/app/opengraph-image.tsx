@@ -1,10 +1,15 @@
 import { ImageResponse } from "next/og";
+import { readFileSync } from "fs";
+import { join } from "path";
 
 export const alt = "Voice Bot Test Automation | IST Networks";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OgImage() {
+  const logoData = readFileSync(join(process.cwd(), "public/ist-logo.png"));
+  const logoBase64 = `data:image/png;base64,${logoData.toString("base64")}`;
+
   return new ImageResponse(
     (
       <div
@@ -20,23 +25,19 @@ export default function OgImage() {
           fontFamily: "sans-serif",
         }}
       >
-        {/* Logo mark */}
+        {/* Logo */}
         <div
           style={{
             background: "#ffffff",
-            borderRadius: 20,
-            width: 120,
-            height: 120,
+            borderRadius: 24,
+            padding: 24,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 44,
-            fontWeight: 900,
-            color: "#0075BE",
-            letterSpacing: -2,
           }}
         >
-          IST
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoBase64} width={160} height={113} alt="IST Networks" />
         </div>
 
         {/* Title */}
