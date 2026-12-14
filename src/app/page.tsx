@@ -86,7 +86,8 @@ export default function Home() {
           </h1>
           <p className="text-lg text-blue-100 max-w-2xl leading-relaxed mb-10">
             From KB to call to score — a fully automated IVR testing pipeline that
-            replaces manual file-shuffling with one-click regression testing.
+            replaces manual file-shuffling with one-click regression testing across
+            Arabic, English, and mixed-dialect interactions.
           </p>
           <div className="flex flex-wrap gap-4">
             <a
