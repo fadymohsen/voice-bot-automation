@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-
 export const alt = "Voice Bot Test Automation | IST Networks";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -20,14 +19,8 @@ export default function OgImage() {
           fontFamily: "sans-serif",
         }}
       >
-        {/* Top: label */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        {/* Top label */}
+        <div style={{ display: "flex" }}>
           <div
             style={{
               background: "rgba(255,255,255,0.15)",
@@ -36,14 +29,13 @@ export default function OgImage() {
               color: "#fff",
               fontSize: 18,
               letterSpacing: 2,
-              textTransform: "uppercase",
             }}
           >
-            Quality Management
+            QUALITY MANAGEMENT
           </div>
         </div>
 
-        {/* Middle: title */}
+        {/* Title block */}
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div
             style={{
@@ -52,11 +44,12 @@ export default function OgImage() {
               color: "#ffffff",
               lineHeight: 1.1,
               letterSpacing: -1,
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            Voice Bot
-            <br />
-            Test Automation
+            <span>Voice Bot</span>
+            <span>Test Automation</span>
           </div>
           <div
             style={{
@@ -64,29 +57,17 @@ export default function OgImage() {
               color: "rgba(255,255,255,0.75)",
               lineHeight: 1.5,
               maxWidth: 700,
+              display: "flex",
             }}
           >
-            Upload your KB → generate test cases → simulate live calls → score
-            transcripts → report
+            Upload KB → generate test cases → simulate calls → score → report
           </div>
         </div>
 
-        {/* Bottom: brand */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-            }}
-          >
-            {/* IST logo mark */}
+        {/* Footer */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          {/* Brand */}
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <div
               style={{
                 background: "#ffffff",
@@ -96,10 +77,9 @@ export default function OgImage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: 900,
                 color: "#0075BE",
-                letterSpacing: -1,
               }}
             >
               IST
@@ -114,28 +94,12 @@ export default function OgImage() {
             </div>
           </div>
 
-          {/* Pipeline steps */}
-          <div
-            style={{
-              display: "flex",
-              gap: 10,
-            }}
-          >
-            {["KB Ingestion", "Call Sim", "Scoring", "Report"].map((s) => (
-              <div
-                key={s}
-                style={{
-                  background: "rgba(255,255,255,0.12)",
-                  borderRadius: 8,
-                  padding: "8px 14px",
-                  color: "rgba(255,255,255,0.85)",
-                  fontSize: 15,
-                  fontWeight: 500,
-                }}
-              >
-                {s}
-              </div>
-            ))}
+          {/* Pipeline tags */}
+          <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ background: "rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 14px", color: "rgba(255,255,255,0.85)", fontSize: 15, display: "flex" }}>KB Ingestion</div>
+            <div style={{ background: "rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 14px", color: "rgba(255,255,255,0.85)", fontSize: 15, display: "flex" }}>Call Sim</div>
+            <div style={{ background: "rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 14px", color: "rgba(255,255,255,0.85)", fontSize: 15, display: "flex" }}>Scoring</div>
+            <div style={{ background: "rgba(255,255,255,0.12)", borderRadius: 8, padding: "8px 14px", color: "rgba(255,255,255,0.85)", fontSize: 15, display: "flex" }}>Report</div>
           </div>
         </div>
       </div>
