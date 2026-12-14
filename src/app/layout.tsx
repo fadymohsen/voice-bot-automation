@@ -14,7 +14,21 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Voice Bot Test Automation | IST Networks",
-  description: "Automated IVR testing pipeline — KB ingestion, AI-powered call simulation, transcript scoring, and regression reporting.",
+  description:
+    "Upload your knowledge base and let IST Networks' automated pipeline generate test cases, simulate live calls, score transcripts, and produce pass/fail reports — end-to-end, no manual steps.",
+  openGraph: {
+    title: "Voice Bot Test Automation | IST Networks",
+    description:
+      "Upload your knowledge base and let IST Networks' automated pipeline generate test cases, simulate live calls, score transcripts, and produce pass/fail reports — end-to-end, no manual steps.",
+    type: "website",
+    siteName: "IST Networks — a Teleperformance Company",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Voice Bot Test Automation | IST Networks",
+    description:
+      "Upload your knowledge base and let IST Networks' automated pipeline generate test cases, simulate live calls, score transcripts, and produce pass/fail reports — end-to-end, no manual steps.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
