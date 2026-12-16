@@ -7,27 +7,27 @@ const steps = [
   {
     n: "01",
     title: "Upload Knowledge Base",
-    desc: "Upload your KB documents. The pipeline parses them and extracts Q&A pairs to build structured test cases automatically.",
+    desc: "Start by uploading your KB documents. The pipeline reads through them, pulls out Q&A pairs, and turns everything into structured test cases ready to run.",
   },
   {
     n: "02",
     title: "Generate Test Cases",
-    desc: "AI generates test cases from the KB — including in-KB questions, out-of-KB checks, dialect variations, and edge cases.",
+    desc: "The AI builds a full set of test cases from your KB, covering questions the bot should know, things outside its scope, different dialects, and tricky edge cases.",
   },
   {
     n: "03",
     title: "Simulate Live Calls",
-    desc: "A voice agent dials the bot's number, speaks each test question, and records the response — fully unattended, in parallel.",
+    desc: "A voice agent calls the bot's number, asks each test question out loud, and captures the response. The whole thing runs in parallel with no one watching over it.",
   },
   {
     n: "04",
     title: "Score Transcripts",
-    desc: "An AI judge scores each answer as correct, partial, or wrong using a fixed rubric. Critical failures halt the run immediately.",
+    desc: "An AI judge goes through each response and marks it as correct, partial, or wrong based on a fixed rubric. If something critical fails, the run stops right away.",
   },
   {
     n: "05",
     title: "Report & Retest",
-    desc: "A pass/fail report is generated automatically. Failed cases are queued for retest. Human review is limited to flagged items only.",
+    desc: "A pass/fail report comes out automatically. Any failed cases get lined up for a retest, and your team only needs to step in for the ones that get flagged.",
   },
 ];
 
@@ -103,22 +103,22 @@ export default function Home() {
             Voice Bot Test Automation
           </h1>
           {/* CTA */}
-          <button
-            onClick={scrollToForm}
+          <a
+            href="/step-1-upload-docs"
             className="inline-flex items-center gap-2 bg-white text-sm font-semibold px-8 py-3.5 rounded-full transition-opacity hover:opacity-90"
             style={{ color: "#0075BE" }}
           >
             Start Test Automation
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
             </svg>
-          </button>
+          </a>
         </div>
       </section>
 
       {/* Step details */}
       <section className="px-6 py-16 bg-white border-b border-gray-100">
-        <div className="max-w-4xl mx-auto grid sm:grid-cols-5 gap-6">
+        <div className="max-w-4xl mx-auto grid grid-cols-1 gap-6">
           {steps.map((s) => (
             <div key={s.n}>
               <span className="text-2xl font-black" style={{ color: "#0075BE" }}>{s.n}</span>
