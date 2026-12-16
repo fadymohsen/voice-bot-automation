@@ -98,7 +98,7 @@ export default function AdminDashboard() {
   const [runs, setRuns] = useState<TestRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -228,7 +228,7 @@ export default function AdminDashboard() {
           <div>
             <h1 className="text-base font-semibold text-gray-900">Dashboard</h1>
             <p className="text-xs text-gray-400">
-              Last updated {lastRefresh.toLocaleTimeString()}
+              {lastRefresh ? `Last updated ${lastRefresh.toLocaleTimeString()}` : "Loading..."}
               {runs.some((r) => r.status === "running") && (
                 <span className="ml-2 text-blue-500 font-medium">· auto-refreshing</span>
               )}
