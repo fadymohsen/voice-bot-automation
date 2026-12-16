@@ -12,6 +12,7 @@ import { Request } from 'express';
 import { IsEmail, IsString, IsNotEmpty } from 'class-validator';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt.guard';
+import { Public } from './public.decorator';
 import { UsersService } from '../users/users.service';
 
 class LoginDto {
@@ -30,6 +31,7 @@ export class AuthController {
     private readonly usersService: UsersService,
   ) {}
 
+  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {

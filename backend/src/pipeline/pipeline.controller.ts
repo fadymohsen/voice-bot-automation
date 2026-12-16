@@ -12,6 +12,7 @@ import {
 import { Response } from 'express';
 import { PipelineService } from './pipeline.service';
 import { StartPipelineDto } from './dto/start-pipeline.dto';
+import { Public } from '../auth/public.decorator';
 
 @Controller('pipeline')
 export class PipelineController {
@@ -47,6 +48,7 @@ export class PipelineController {
   /**
    * Twilio webhook — returns TwiML to speak the question and record the response.
    */
+  @Public()
   @Post('twiml')
   twiml(@Query('question') question: string, @Res() res: Response) {
     res.set('Content-Type', 'text/xml');
@@ -56,6 +58,7 @@ export class PipelineController {
   /**
    * Twilio status callback — receives call completion status.
    */
+  @Public()
   @Post('call-status')
   @HttpCode(204)
   callStatus(@Body() body: Record<string, string>) {

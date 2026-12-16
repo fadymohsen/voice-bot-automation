@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { authFetch } from "@/lib/authFetch";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
 
@@ -44,8 +45,8 @@ export default function OverviewPage() {
     try {
       setError(null);
       const [sRes, rRes] = await Promise.all([
-        fetch(`${API}/api/test-runs/stats`),
-        fetch(`${API}/api/test-runs`),
+        authFetch(`${API}/api/test-runs/stats`),
+        authFetch(`${API}/api/test-runs`),
       ]);
       if (!sRes.ok || !rRes.ok) throw new Error("API error");
       const [statsData, runsData] = await Promise.all([sRes.json(), rRes.json()]);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { authFetch } from "@/lib/authFetch";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
 
@@ -122,7 +123,7 @@ export default function KnowledgeBasePage() {
   const fetchKbs = useCallback(async () => {
     try {
       setError(null);
-      const res = await fetch(`${API}/api/knowledge-base`);
+      const res = await authFetch(`${API}/api/knowledge-base`);
       if (!res.ok) throw new Error("Failed");
       setKbs(await res.json());
     } catch {
@@ -137,7 +138,7 @@ export default function KnowledgeBasePage() {
   async function handleDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
-    await fetch(`${API}/api/knowledge-base/${deleteTarget.id}`, { method: "DELETE" }).catch(() => {});
+    await authFetch(`${API}/api/knowledge-base/${deleteTarget.id}`, { method: "DELETE" }).catch(() => {});
     setDeleting(false);
     setDeleteTarget(null);
     fetchKbs();
@@ -146,7 +147,7 @@ export default function KnowledgeBasePage() {
   async function handleStartRun(kb: KnowledgeBase) {
     setRunning(kb.id);
     try {
-      const res = await fetch(`${API}/api/pipeline/start`, {
+      const res = await authFetch(`${API}/api/pipeline/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ knowledgeBaseId: kb.id, botPhoneNumber: runPhone || undefined }),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { authFetch } from "@/lib/authFetch";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
 
@@ -42,7 +43,7 @@ export default function TestRunsPage() {
   const fetchRuns = useCallback(async () => {
     try {
       setError(null);
-      const res = await fetch(`${API}/api/test-runs`);
+      const res = await authFetch(`${API}/api/test-runs`);
       if (!res.ok) throw new Error("Failed to load runs");
       setRuns(await res.json());
     } catch {
