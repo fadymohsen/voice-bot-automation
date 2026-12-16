@@ -1,68 +1,71 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useRef } from "react";
+import { useState } from "react";
 
 const steps = [
   {
     n: "01",
     title: "Upload Knowledge Base",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+      </svg>
+    ),
     desc: "Start by uploading your KB documents. The pipeline reads through them, pulls out Q&A pairs, and turns everything into structured test cases ready to run.",
   },
   {
     n: "02",
     title: "Generate Test Cases",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z" />
+      </svg>
+    ),
     desc: "The AI builds a full set of test cases from your KB, covering questions the bot should know, things outside its scope, different dialects, and tricky edge cases.",
   },
   {
     n: "03",
     title: "Simulate Live Calls",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
+      </svg>
+    ),
     desc: "A voice agent calls the bot's number, asks each test question out loud, and captures the response. The whole thing runs in parallel with no one watching over it.",
   },
   {
     n: "04",
     title: "Score Transcripts",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      </svg>
+    ),
     desc: "An AI judge goes through each response and marks it as correct, partial, or wrong based on a fixed rubric. If something critical fails, the run stops right away.",
   },
   {
     n: "05",
-    title: "Report & Retest",
-    desc: "A pass/fail report comes out automatically. Any failed cases get lined up for a retest, and your team only needs to step in for the ones that get flagged.",
+    title: "Share Your Feedback",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+      </svg>
+    ),
+    desc: "Once your run is complete, let us know how it went. Your feedback helps us improve the pipeline and make future tests even more reliable.",
   },
 ];
 
 export default function Home() {
-  const [files, setFiles] = useState<File[]>([]);
-  const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLDivElement>(null);
+  const [feedback, setFeedback] = useState({ name: "", message: "" });
+  const [sent, setSent] = useState(false);
 
-  const accepted = [".pdf", ".docx", ".doc", ".txt", ".xlsx", ".csv"];
-
-  function addFiles(incoming: FileList | null) {
-    if (!incoming) return;
-    const next = Array.from(incoming).filter((f) => !files.find((e) => e.name === f.name));
-    setFiles((prev) => [...prev, ...next]);
-  }
-
-  function removeFile(name: string) {
-    setFiles((prev) => prev.filter((f) => f.name !== name));
-  }
-
-  function handleDrop(e: React.DragEvent) {
+  function handleFeedbackSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setDragging(false);
-    addFiles(e.dataTransfer.files);
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (files.length === 0) return;
-    alert(`${files.length} file(s) queued for processing.`);
-  }
-
-  function scrollToForm() {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const subject = encodeURIComponent("Voice Bot Test Automation Feedback");
+    const body = encodeURIComponent(`Name: ${feedback.name}\n\n${feedback.message}`);
+    window.location.href = `mailto:fady.mohsen@istnetworks.com?subject=${subject}&body=${body}`;
+    setSent(true);
   }
 
   return (
@@ -88,21 +91,18 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Hero / Steps section */}
+      {/* Hero */}
       <section className="relative overflow-hidden px-6 py-20" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
-        {/* Watermark */}
         <div className="absolute inset-0 flex items-center justify-end pr-8 pointer-events-none select-none">
           <Image src="/ist-logo.png" alt="" width={420} height={297} className="opacity-[0.06]" aria-hidden="true" />
         </div>
-
         <div className="relative max-w-4xl mx-auto">
           <p className="text-xs font-semibold tracking-widest uppercase text-blue-200 mb-3">
             Quality Management · IST Networks
           </p>
-          <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-4 max-w-2xl">
+          <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-6 max-w-2xl">
             Voice Bot Test Automation
           </h1>
-          {/* CTA */}
           <a
             href="/step-1-upload-docs"
             className="inline-flex items-center gap-2 bg-white text-sm font-semibold px-8 py-3.5 rounded-full transition-opacity hover:opacity-90"
@@ -116,105 +116,88 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Step details */}
+      {/* Pipeline steps */}
       <section className="px-6 py-16 bg-white border-b border-gray-100">
-        <div className="max-w-4xl mx-auto grid grid-cols-1 gap-6">
+        <div className="max-w-4xl mx-auto grid grid-cols-1 gap-8">
           {steps.map((s) => (
-            <div key={s.n}>
-              <span className="text-2xl font-black" style={{ color: "#0075BE" }}>{s.n}</span>
-              <h3 className="text-sm font-semibold text-gray-900 mt-1 mb-2">{s.title}</h3>
-              <p className="text-xs text-gray-500 leading-relaxed">{s.desc}</p>
+            <div key={s.n} className="flex gap-4 items-start">
+              <div
+                className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
+                style={{ background: "#e8f3fb", color: "#0075BE" }}
+              >
+                {s.icon}
+              </div>
+              <div>
+                <span className="text-xs font-bold" style={{ color: "#0075BE" }}>{s.n}</span>
+                <h3 className="text-sm font-semibold text-gray-900 mt-0.5 mb-1">{s.title}</h3>
+                <p className="text-xs text-gray-500 leading-relaxed">{s.desc}</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Upload form */}
-      <div ref={formRef} className="px-6 py-20 relative overflow-hidden flex-1 flex items-center justify-center">
-        {/* Watermark */}
+      {/* Feedback form — Step 05 */}
+      <div className="px-6 py-20 relative overflow-hidden flex-1 flex items-center justify-center">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
           <Image src="/ist-logo.png" alt="" width={600} height={424} className="opacity-[0.04]" aria-hidden="true" />
         </div>
 
         <div className="w-full max-w-2xl relative">
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              Upload Knowledge Base
-            </h2>
+            <span className="text-xs font-bold" style={{ color: "#0075BE" }}>05</span>
+            <h2 className="text-2xl font-bold text-gray-900 mt-1 mb-2">Share Your Feedback</h2>
             <p className="text-sm text-gray-500">
-              Upload your KB files to begin. Accepted formats: PDF, DOCX, TXT, XLSX, CSV.
+              How did the test run go? Let us know what worked, what did not, and anything you would like to see improved.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Drop zone */}
-            <div
-              onClick={() => inputRef.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-              className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors px-8 py-14 text-center ${
-                dragging
-                  ? "border-[#0075BE] bg-blue-50"
-                  : "border-gray-200 bg-white hover:border-[#0075BE] hover:bg-blue-50/40"
-              }`}
-            >
-              <input
-                ref={inputRef}
-                type="file"
-                multiple
-                accept={accepted.join(",")}
-                className="sr-only"
-                onChange={(e) => addFiles(e.target.files)}
-              />
-              <div className="flex flex-col items-center gap-3 pointer-events-none">
-                <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 16v-8m0 0-3 3m3-3 3 3M4.5 19.5h15a1.5 1.5 0 0 0 0-3h-15a1.5 1.5 0 0 0 0 3Z" />
+          {sent ? (
+            <div className="rounded-xl border border-gray-100 bg-white px-8 py-10 text-center">
+              <div
+                className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+                style={{ background: "#e8f3fb", color: "#0075BE" }}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
-                <div>
-                  <p className="text-sm font-medium text-gray-700">
-                    Drop files here or{" "}
-                    <span style={{ color: "#0075BE" }}>browse</span>
-                  </p>
-                  <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, XLSX, CSV</p>
-                </div>
               </div>
+              <p className="text-sm font-semibold text-gray-900 mb-1">Your email client is opening</p>
+              <p className="text-xs text-gray-400">Your feedback will be sent to fady.mohsen@istnetworks.com</p>
             </div>
-
-            {/* File list */}
-            {files.length > 0 && (
-              <ul className="space-y-2">
-                {files.map((f) => (
-                  <li key={f.name} className="flex items-center justify-between bg-white rounded-lg border border-gray-100 px-4 py-3 text-sm">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="shrink-0 text-xs font-bold uppercase px-2 py-0.5 rounded" style={{ background: "#e8f3fb", color: "#0075BE" }}>
-                        {f.name.split(".").pop()}
-                      </span>
-                      <span className="truncate text-gray-700">{f.name}</span>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0 ml-4">
-                      <span className="text-xs text-gray-400">{(f.size / 1024).toFixed(0)} KB</span>
-                      <button type="button" onClick={() => removeFile(f.name)} className="text-gray-300 hover:text-red-400 transition-colors" aria-label="Remove file">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={files.length === 0}
-              className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity disabled:opacity-40"
-              style={{ backgroundColor: "#0075BE" }}
-            >
-              {files.length === 0 ? "Add files to continue" : `Process ${files.length} file${files.length > 1 ? "s" : ""}`}
-            </button>
-          </form>
+          ) : (
+            <form onSubmit={handleFeedbackSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Your Name</label>
+                <input
+                  type="text"
+                  required
+                  value={feedback.name}
+                  onChange={(e) => setFeedback((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Enter your name"
+                  className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 bg-white focus:outline-none focus:border-[#0075BE] transition-colors"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Your Feedback</label>
+                <textarea
+                  required
+                  rows={5}
+                  value={feedback.message}
+                  onChange={(e) => setFeedback((p) => ({ ...p, message: e.target.value }))}
+                  placeholder="Tell us how the test run went, what worked well, and anything you'd like us to improve..."
+                  className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 bg-white focus:outline-none focus:border-[#0075BE] transition-colors resize-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ backgroundColor: "#0075BE" }}
+              >
+                Send Feedback
+              </button>
+            </form>
+          )}
         </div>
       </div>
 
