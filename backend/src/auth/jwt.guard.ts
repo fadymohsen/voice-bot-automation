@@ -5,12 +5,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { AuthService } from './auth.service';
+import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly authService: AuthService) {}
-
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
     const authHeader = req.headers['authorization'];
@@ -19,7 +17,8 @@ export class JwtAuthGuard implements CanActivate {
     }
     const token = authHeader.slice(7);
     try {
-      const payload = this.authService.verifyToken(token);
+      const secret = process.env.JWT_SECRET ?? 'changeme';
+      const payload = jwt.verify(token, secret) as { sub: string; email: string; role: string };
       (req as any).user = payload;
       return true;
     } catch {
