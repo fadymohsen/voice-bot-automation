@@ -18,11 +18,15 @@ export class TestCaseGeneratorService {
     this.claude = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   }
 
-  async generate(qaPairs: QaPair[]): Promise<GeneratedTestCase[]> {
+  async generate(qaPairs: QaPair[], guidelines?: string): Promise<GeneratedTestCase[]> {
     this.logger.log(`Generating test cases from ${qaPairs.length} Q&A pairs...`);
 
     const inScopePairs = qaPairs.filter((p) => !p.isOutOfScope);
     const outOfScopePairs = qaPairs.filter((p) => p.isOutOfScope);
+
+    const guidelinesSection = guidelines?.trim()
+      ? `\n\nADDITIONAL GUIDELINES FROM THE QA TEAM:\n${guidelines.trim()}\n`
+      : '';
 
     const response = await this.claude.messages.create({
       model: 'claude-sonnet-4-6',
@@ -37,7 +41,7 @@ ${JSON.stringify(inScopePairs, null, 2)}
 
 And these out-of-scope topics (the bot should not know these):
 ${JSON.stringify(outOfScopePairs, null, 2)}
-
+${guidelinesSection}
 Generate a comprehensive set of test cases. For each in-scope pair:
 1. Use the question as-is (direct test)
 2. Create a dialect/phrasing variation (edge case)

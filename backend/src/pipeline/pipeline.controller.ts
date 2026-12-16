@@ -12,6 +12,7 @@ import {
 import { Response } from 'express';
 import { PipelineService } from './pipeline.service';
 import { StartPipelineDto } from './dto/start-pipeline.dto';
+import { GenerateTestCasesDto } from './dto/generate-test-cases.dto';
 import { Public } from '../auth/public.decorator';
 
 @Controller('pipeline')
@@ -38,11 +39,45 @@ export class PipelineController {
   }
 
   /**
+   * Generate test cases from an uploaded KB + user guidelines.
+   * Creates a TestRun (status PENDING) and persists the generated cases.
+   * Public — called from the Step 2 page (no auth token yet).
+   */
+  @Public()
+  @Post('generate-test-cases')
+  async generateTestCases(@Body() dto: GenerateTestCasesDto) {
+    return this.service.generateTestCasesForKb(dto.kbId, dto.guidelines);
+  }
+
+  /**
    * Returns all test cases for a given run (for the report view).
    */
+  @Public()
   @Get('test-cases/:testRunId')
   getTestCases(@Param('testRunId', ParseUUIDPipe) testRunId: string) {
     return this.service.getTestCasesForRun(testRunId);
+  }
+
+  /**
+   * Download test cases for a run as an Excel file.
+   * Public — accessible from the Step 2 download button.
+   */
+  @Public()
+  @Get('test-cases/:testRunId/export')
+  async exportTestCases(
+    @Param('testRunId', ParseUUIDPipe) testRunId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.service.exportTestCasesToExcel(testRunId);
+    res.set(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.set(
+      'Content-Disposition',
+      `attachment; filename="test-cases-${testRunId.slice(0, 8)}.xlsx"`,
+    );
+    res.send(buffer);
   }
 
   /**

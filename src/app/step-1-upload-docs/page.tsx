@@ -19,6 +19,7 @@ export default function UploadDocs() {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<{ id: string; name: string } | null>(null);
+  const [kbName, setKbName] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -59,6 +60,7 @@ export default function UploadDocs() {
       }
       const data = await res.json();
       setUploaded({ id: data.id, name: data.name });
+      setKbName(data.name);
       setFiles([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
@@ -180,19 +182,22 @@ export default function UploadDocs() {
                 </div>
                 <p className="text-sm font-semibold text-gray-900 mb-1">Knowledge base uploaded</p>
                 <p className="text-xs text-gray-400 mb-6">{uploaded.name} · ID: {uploaded.id.slice(0, 8)}</p>
-                <div className="flex gap-3 justify-center">
+                <div className="flex gap-3 justify-center flex-wrap">
                   <button
-                    onClick={() => setUploaded(null)}
+                    onClick={() => { setUploaded(null); setKbName(''); }}
                     className="px-5 py-2.5 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 transition-colors"
                   >
                     Upload another
                   </button>
                   <a
-                    href="/admin"
-                    className="px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                    href={`/step-2-generate-test-cases?kbId=${uploaded.id}&kbName=${encodeURIComponent(kbName || uploaded.name)}`}
+                    className="px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
                     style={{ backgroundColor: "#0075BE" }}
                   >
-                    View in dashboard
+                    Next: Generate Test Cases
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                    </svg>
                   </a>
                 </div>
               </div>

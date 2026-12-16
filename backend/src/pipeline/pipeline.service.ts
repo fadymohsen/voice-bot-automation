@@ -1,11 +1,13 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as XLSX from 'xlsx';
 import { TestCase, TestCaseScore } from './entities/test-case.entity';
 import { KbParserService } from './services/kb-parser.service';
-import { TestCaseGeneratorService } from './services/test-case-generator.service';
+import { TestCaseGeneratorService, GeneratedTestCase } from './services/test-case-generator.service';
 import { CallSimulatorService } from './services/call-simulator.service';
 import { ScorerService } from './services/scorer.service';
+import { FileReaderService } from './services/file-reader.service';
 import { TestRunsService } from '../test-runs/test-runs.service';
 import { KnowledgeBaseService } from '../knowledge-base/knowledge-base.service';
 import { TestRunStatus } from '../test-runs/entities/test-run.entity';
@@ -22,10 +24,95 @@ export class PipelineService {
     private readonly testCaseGenerator: TestCaseGeneratorService,
     private readonly callSimulator: CallSimulatorService,
     private readonly scorer: ScorerService,
+    private readonly fileReader: FileReaderService,
     private readonly testRunsService: TestRunsService,
     private readonly kbService: KnowledgeBaseService,
     private readonly reportsService: ReportsService,
   ) {}
+
+  // ── Step 2: Generate test cases from KB files + user guidelines ──────────
+
+  async generateTestCasesForKb(
+    kbId: string,
+    guidelines?: string,
+  ): Promise<{ testRunId: string; testCases: GeneratedTestCase[] }> {
+    this.logger.log(`Generating test cases for KB ${kbId}`);
+
+    const kb = await this.kbService.findOne(kbId);
+
+    // Extract text from all uploaded files
+    const kbText = await this.fileReader.extractTextFromFiles(kb.files ?? []);
+    if (!kbText.trim()) {
+      throw new BadRequestException('Could not extract any text from the uploaded files');
+    }
+
+    // Parse Q&A pairs from the KB text
+    const qaPairs = await this.kbParser.extractQaPairs(kbText);
+    this.logger.log(`Extracted ${qaPairs.length} Q&A pairs`);
+
+    // Create a TestRun to hold the generated test cases
+    const testRun = await this.testRunsService.create({
+      knowledgeBaseId: kbId,
+      knowledgeBaseName: kb.name,
+    });
+
+    // Generate test cases (with optional user guidelines)
+    const generatedCases = await this.testCaseGenerator.generate(qaPairs, guidelines);
+    this.logger.log(`Generated ${generatedCases.length} test cases`);
+
+    // Persist to DB
+    await this.testCaseRepo.save(
+      generatedCases.map((c) =>
+        this.testCaseRepo.create({
+          testRunId: testRun.id,
+          question: c.question,
+          expectedAnswer: c.expectedAnswer,
+          isEdgeCase: c.isEdgeCase,
+          isOutOfScope: c.isOutOfScope,
+        }),
+      ),
+    );
+
+    await this.testRunsService.update(testRun.id, { totalCases: generatedCases.length });
+    await this.kbService.markReady(kbId, qaPairs.length, generatedCases.length);
+
+    return { testRunId: testRun.id, testCases: generatedCases };
+  }
+
+  // ── Export test cases as Excel ────────────────────────────────────────────
+
+  async exportTestCasesToExcel(testRunId: string): Promise<Buffer> {
+    const testCases = await this.testCaseRepo.find({
+      where: { testRunId },
+      order: { createdAt: 'ASC' },
+    });
+
+    const rows: (string | number | boolean)[][] = [
+      ['#', 'Question', 'Expected Answer', 'Edge Case', 'Out of Scope'],
+      ...testCases.map((tc, i) => [
+        i + 1,
+        tc.question,
+        tc.expectedAnswer,
+        tc.isEdgeCase ? 'Yes' : 'No',
+        tc.isOutOfScope ? 'Yes' : 'No',
+      ]),
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+
+    // Column widths
+    ws['!cols'] = [
+      { wch: 4 },
+      { wch: 50 },
+      { wch: 70 },
+      { wch: 12 },
+      { wch: 12 },
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Test Cases');
+    return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  }
 
   // ── Entry point ───────────────────────────────────────────────────────────
 

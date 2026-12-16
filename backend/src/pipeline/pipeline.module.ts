@@ -7,6 +7,7 @@ import { KbParserService } from './services/kb-parser.service';
 import { TestCaseGeneratorService } from './services/test-case-generator.service';
 import { CallSimulatorService } from './services/call-simulator.service';
 import { ScorerService } from './services/scorer.service';
+import { FileReaderService } from './services/file-reader.service';
 import { TestRunsModule } from '../test-runs/test-runs.module';
 import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
 import { ReportsModule } from '../reports/reports.module';
@@ -25,6 +26,7 @@ import { ReportsModule } from '../reports/reports.module';
     TestCaseGeneratorService,
     CallSimulatorService,
     ScorerService,
+    FileReaderService,
   ],
   exports: [PipelineService],
 })
