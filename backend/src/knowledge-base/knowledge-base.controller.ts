@@ -17,6 +17,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { KnowledgeBaseService } from './knowledge-base.service';
 import { CreateKnowledgeBaseDto } from './dto/create-knowledge-base.dto';
+import { Public } from '../auth/public.decorator';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? './uploads';
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -36,6 +37,7 @@ const multerOptions = {
 export class KnowledgeBaseController {
   constructor(private readonly service: KnowledgeBaseService) {}
 
+  @Public()
   @Post('upload')
   @UseInterceptors(FilesInterceptor('files', 20, multerOptions))
   async upload(
