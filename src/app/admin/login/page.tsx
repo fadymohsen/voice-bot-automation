@@ -89,7 +89,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@ist-networks.com"
+                placeholder="name@example.com"
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white transition-colors"
                 style={{ boxShadow: 'none' }}
                 onFocus={e => { e.target.style.borderColor = '#0075BE'; e.target.style.boxShadow = '0 0 0 3px rgba(0,117,190,0.12)'; }}
