@@ -145,8 +145,7 @@ export default function Home() {
 
         <div className="w-full max-w-2xl relative">
           <div className="mb-8">
-            <span className="text-xs font-bold" style={{ color: "#0075BE" }}>05</span>
-            <h2 className="text-2xl font-bold text-gray-900 mt-1 mb-2">Share Your Feedback</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Share Your Feedback</h2>
             <p className="text-sm text-gray-500">
               How did the test run go? Let us know what worked, what did not, and anything you would like to see improved.
             </p>
@@ -168,7 +167,9 @@ export default function Home() {
           ) : (
             <form onSubmit={handleFeedbackSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Your Name</label>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Your Name <span className="text-red-400">*</span>
+                </label>
                 <input
                   type="text"
                   required
@@ -179,7 +180,9 @@ export default function Home() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Your Feedback</label>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Your Feedback <span className="text-red-400">*</span>
+                </label>
                 <textarea
                   required
                   rows={5}
