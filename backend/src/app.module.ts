@@ -16,13 +16,19 @@ import { PipelineModule } from './pipeline/pipeline.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const databaseUrl = config.get<string>('DATABASE_URL');
+        const synchronize = config.get('DB_SYNC') === 'true';
         if (databaseUrl) {
           return {
             type: 'postgres',
             url: databaseUrl,
-            ssl: { rejectUnauthorized: false },
+            ssl: databaseUrl.includes('.railway.internal') ? false : { rejectUnauthorized: false },
             autoLoadEntities: true,
-            synchronize: config.get('NODE_ENV') !== 'production',
+            synchronize,
+            extra: {
+              connectionTimeoutMillis: 15000,
+              idleTimeoutMillis: 30000,
+              max: 10,
+            },
           };
         }
         return {
@@ -33,7 +39,7 @@ import { PipelineModule } from './pipeline/pipeline.module';
           password: config.get('DB_PASSWORD', 'password'),
           database: config.get('DB_NAME', 'voice_bot_automation'),
           autoLoadEntities: true,
-          synchronize: config.get('NODE_ENV') !== 'production',
+          synchronize,
         };
       },
     }),

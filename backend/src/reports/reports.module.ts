@@ -9,5 +9,6 @@ import { TestRunsModule } from '../test-runs/test-runs.module';
   imports: [TypeOrmModule.forFeature([Report]), TestRunsModule],
   controllers: [ReportsController],
   providers: [ReportsService],
+  exports: [ReportsService],
 })
 export class ReportsModule {}
