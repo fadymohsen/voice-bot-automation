@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { TestRunsModule } from './test-runs/test-runs.module';
 import { KnowledgeBaseModule } from './knowledge-base/knowledge-base.module';
 import { ReportsModule } from './reports/reports.module';
+import { PipelineModule } from './pipeline/pipeline.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { ReportsModule } from './reports/reports.module';
     TestRunsModule,
     KnowledgeBaseModule,
     ReportsModule,
+    PipelineModule,
   ],
   controllers: [AppController],
   providers: [AppService],
