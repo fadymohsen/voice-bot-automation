@@ -11,6 +11,25 @@ export class KnowledgeBaseService {
     private readonly repo: Repository<KnowledgeBase>,
   ) {}
 
+  async createFromUpload(
+    name: string,
+    uploadedFiles: Express.Multer.File[],
+  ): Promise<KnowledgeBase> {
+    const kb = this.repo.create({
+      name,
+      fileCount: uploadedFiles.length,
+      status: KBStatus.PROCESSING,
+      files: uploadedFiles.map((f) => ({
+        name: f.originalname,
+        size: f.size,
+        type: f.mimetype,
+        path: f.path,
+      })),
+      uploadDir: process.env.UPLOAD_DIR ?? './uploads',
+    });
+    return this.repo.save(kb);
+  }
+
   async create(dto: CreateKnowledgeBaseDto): Promise<KnowledgeBase> {
     const kb = this.repo.create({
       ...dto,

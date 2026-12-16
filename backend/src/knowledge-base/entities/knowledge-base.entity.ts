@@ -33,7 +33,10 @@ export class KnowledgeBase {
   generatedTestCases: number;
 
   @Column({ type: 'jsonb', nullable: true })
-  files: { name: string; size: number; type: string }[];
+  files: { name: string; size: number; type: string; path?: string }[];
+
+  @Column({ nullable: true })
+  uploadDir: string;
 
   @CreateDateColumn()
   createdAt: Date;

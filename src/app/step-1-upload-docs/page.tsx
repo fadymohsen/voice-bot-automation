@@ -12,10 +12,14 @@ const STEPS = [
 ];
 
 const ACTIVE = "01";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
 
 export default function UploadDocs() {
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState<{ id: string; name: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const accepted = [".pdf", ".docx", ".doc", ".txt", ".xlsx", ".csv"];
@@ -24,6 +28,7 @@ export default function UploadDocs() {
     if (!incoming) return;
     const next = Array.from(incoming).filter((f) => !files.find((e) => e.name === f.name));
     setFiles((prev) => [...prev, ...next]);
+    setError(null);
   }
 
   function removeFile(name: string) {
@@ -36,10 +41,30 @@ export default function UploadDocs() {
     addFiles(e.dataTransfer.files);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (files.length === 0) return;
-    alert(`${files.length} file(s) queued for processing.`);
+    if (files.length === 0 || uploading) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      files.forEach((f) => form.append("files", f));
+      const res = await fetch(`${API}/api/knowledge-base/upload`, {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok) {
+        const msg = await res.text().catch(() => "Upload failed");
+        throw new Error(msg);
+      }
+      const data = await res.json();
+      setUploaded({ id: data.id, name: data.name });
+      setFiles([]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
@@ -104,13 +129,11 @@ export default function UploadDocs() {
                     )}
                     {/* Circle */}
                     <div
-                      className="relative shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ring-2 transition-all"
+                      className="relative shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all"
                       style={
-                        isActive
-                          ? { background: "#0075BE", color: "#fff", ringColor: "#0075BE" }
-                          : isDone
-                          ? { background: "#0075BE", color: "#fff", ringColor: "#0075BE" }
-                          : { background: "#fff", color: "#9ca3af", borderColor: "#e5e7eb" }
+                        isActive || isDone
+                          ? { background: "#0075BE", color: "#fff" }
+                          : { background: "#fff", color: "#9ca3af", border: "2px solid #e5e7eb" }
                       }
                     >
                       {isDone ? (
@@ -148,75 +171,119 @@ export default function UploadDocs() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Drop zone */}
-              <div
-                onClick={() => inputRef.current?.click()}
-                onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={handleDrop}
-                className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors px-8 py-14 text-center ${
-                  dragging
-                    ? "border-[#0075BE] bg-blue-50"
-                    : "border-gray-200 bg-white hover:border-[#0075BE] hover:bg-blue-50/40"
-                }`}
-              >
-                <input
-                  ref={inputRef}
-                  type="file"
-                  multiple
-                  accept={accepted.join(",")}
-                  className="sr-only"
-                  onChange={(e) => addFiles(e.target.files)}
-                />
-                <div className="flex flex-col items-center gap-3 pointer-events-none">
-                  <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+            {uploaded ? (
+              <div className="rounded-xl border border-gray-100 bg-white px-8 py-10 text-center">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "#e8f3fb", color: "#0075BE" }}>
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                   </svg>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">
-                      Drop files here or{" "}
-                      <span style={{ color: "#0075BE" }}>browse</span>
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, XLSX, CSV</p>
-                  </div>
+                </div>
+                <p className="text-sm font-semibold text-gray-900 mb-1">Knowledge base uploaded</p>
+                <p className="text-xs text-gray-400 mb-6">{uploaded.name} · ID: {uploaded.id.slice(0, 8)}</p>
+                <div className="flex gap-3 justify-center">
+                  <button
+                    onClick={() => setUploaded(null)}
+                    className="px-5 py-2.5 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 transition-colors"
+                  >
+                    Upload another
+                  </button>
+                  <a
+                    href="/admin"
+                    className="px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: "#0075BE" }}
+                  >
+                    View in dashboard
+                  </a>
                 </div>
               </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Drop zone */}
+                <div
+                  onClick={() => inputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={handleDrop}
+                  className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors px-8 py-14 text-center ${
+                    dragging
+                      ? "border-[#0075BE] bg-blue-50"
+                      : "border-gray-200 bg-white hover:border-[#0075BE] hover:bg-blue-50/40"
+                  }`}
+                >
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    multiple
+                    accept={accepted.join(",")}
+                    className="sr-only"
+                    onChange={(e) => addFiles(e.target.files)}
+                  />
+                  <div className="flex flex-col items-center gap-3 pointer-events-none">
+                    <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+                    </svg>
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">
+                        Drop files here or{" "}
+                        <span style={{ color: "#0075BE" }}>browse</span>
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, XLSX, CSV · max 50 MB per file</p>
+                    </div>
+                  </div>
+                </div>
 
-              {/* File list */}
-              {files.length > 0 && (
-                <ul className="space-y-2">
-                  {files.map((f) => (
-                    <li key={f.name} className="flex items-center justify-between bg-white rounded-lg border border-gray-100 px-4 py-3 text-sm">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="shrink-0 text-xs font-bold uppercase px-2 py-0.5 rounded" style={{ background: "#e8f3fb", color: "#0075BE" }}>
-                          {f.name.split(".").pop()}
-                        </span>
-                        <span className="truncate text-gray-700">{f.name}</span>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0 ml-4">
-                        <span className="text-xs text-gray-400">{(f.size / 1024).toFixed(0)} KB</span>
-                        <button type="button" onClick={() => removeFile(f.name)} className="text-gray-300 hover:text-red-400 transition-colors" aria-label="Remove file">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                          </svg>
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                {/* File list */}
+                {files.length > 0 && (
+                  <ul className="space-y-2">
+                    {files.map((f) => (
+                      <li key={f.name} className="flex items-center justify-between bg-white rounded-lg border border-gray-100 px-4 py-3 text-sm">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="shrink-0 text-xs font-bold uppercase px-2 py-0.5 rounded" style={{ background: "#e8f3fb", color: "#0075BE" }}>
+                            {f.name.split(".").pop()}
+                          </span>
+                          <span className="truncate text-gray-700">{f.name}</span>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0 ml-4">
+                          <span className="text-xs text-gray-400">{(f.size / 1024).toFixed(0)} KB</span>
+                          <button type="button" onClick={() => removeFile(f.name)} disabled={uploading} className="text-gray-300 hover:text-red-400 transition-colors disabled:pointer-events-none" aria-label="Remove file">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={files.length === 0}
-                className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity disabled:opacity-40"
-                style={{ backgroundColor: "#0075BE" }}
-              >
-                {files.length === 0 ? "Add files to continue" : `Process ${files.length} file${files.length > 1 ? "s" : ""}`}
-              </button>
-            </form>
+                {/* Error */}
+                {error && (
+                  <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{error}</p>
+                )}
+
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={files.length === 0 || uploading}
+                  className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
+                  style={{ backgroundColor: "#0075BE" }}
+                >
+                  {uploading ? (
+                    <>
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      Uploading...
+                    </>
+                  ) : files.length === 0 ? (
+                    "Add files to continue"
+                  ) : (
+                    `Upload ${files.length} file${files.length > 1 ? "s" : ""}`
+                  )}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>
