@@ -128,9 +128,9 @@ export default function Home() {
                 {s.icon}
               </div>
               <div>
-                <span className="text-xs font-bold" style={{ color: "#0075BE" }}>{s.n}</span>
-                <h3 className="text-sm font-semibold text-gray-900 mt-0.5 mb-1">{s.title}</h3>
-                <p className="text-xs text-gray-500 leading-relaxed">{s.desc}</p>
+                <span className="text-sm font-bold" style={{ color: "#0075BE" }}>{s.n}</span>
+                <h3 className="text-base font-semibold text-gray-900 mt-0.5 mb-1">{s.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">{s.desc}</p>
               </div>
             </div>
           ))}

@@ -1,0 +1,51 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { KnowledgeBase, KBStatus } from './entities/knowledge-base.entity';
+import { CreateKnowledgeBaseDto } from './dto/create-knowledge-base.dto';
+
+@Injectable()
+export class KnowledgeBaseService {
+  constructor(
+    @InjectRepository(KnowledgeBase)
+    private readonly repo: Repository<KnowledgeBase>,
+  ) {}
+
+  async create(dto: CreateKnowledgeBaseDto): Promise<KnowledgeBase> {
+    const kb = this.repo.create({
+      ...dto,
+      fileCount: dto.files?.length ?? 0,
+      status: KBStatus.PROCESSING,
+    });
+    return this.repo.save(kb);
+  }
+
+  findAll(): Promise<KnowledgeBase[]> {
+    return this.repo.find({ order: { createdAt: 'DESC' } });
+  }
+
+  async findOne(id: string): Promise<KnowledgeBase> {
+    const kb = await this.repo.findOneBy({ id });
+    if (!kb) throw new NotFoundException(`Knowledge base ${id} not found`);
+    return kb;
+  }
+
+  async markReady(
+    id: string,
+    extractedQaPairs: number,
+    generatedTestCases: number,
+  ): Promise<KnowledgeBase> {
+    const kb = await this.findOne(id);
+    return this.repo.save({
+      ...kb,
+      status: KBStatus.READY,
+      extractedQaPairs,
+      generatedTestCases,
+    });
+  }
+
+  async remove(id: string): Promise<void> {
+    const kb = await this.findOne(id);
+    await this.repo.remove(kb);
+  }
+}
