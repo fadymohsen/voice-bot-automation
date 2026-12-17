@@ -3,56 +3,51 @@
 import Image from "next/image";
 import { useState } from "react";
 
-const steps = [
+const products = [
   {
-    n: "01",
-    title: "Upload Knowledge Base",
+    label: "Under Development",
+    labelColor: "#0075BE",
+    labelBg: "#e8f3fb",
+    active: true,
+    title: "Voice Bot Automation",
+    desc: "Upload your knowledge base, generate AI-driven test cases, simulate live voice calls, and score transcripts automatically — all in one pipeline.",
+    href: "/step-1-upload-docs",
+    cta: "Start Automation",
     icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
-      </svg>
-    ),
-    desc: "Start by uploading your KB documents. The pipeline reads through them, pulls out Q&A pairs, and turns everything into structured test cases ready to run.",
-  },
-  {
-    n: "02",
-    title: "Generate Test Cases",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z" />
-      </svg>
-    ),
-    desc: "The AI builds a full set of test cases from your KB, covering questions the bot should know, things outside its scope, different dialects, and tricky edge cases.",
-  },
-  {
-    n: "03",
-    title: "Simulate Live Calls",
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
       </svg>
     ),
-    desc: "A voice agent calls the bot's number, asks each test question out loud, and captures the response. The whole thing runs in parallel with no one watching over it.",
   },
   {
-    n: "04",
-    title: "Score Transcripts",
+    label: "Coming Soon",
+    labelColor: "#6b7280",
+    labelBg: "#f3f4f6",
+    active: false,
+    title: "Chat Bot Automation",
+    desc: "Test your chat bots across hundreds of scenarios simultaneously. Validate intent recognition, response accuracy, and fallback handling at scale.",
+    href: null,
+    cta: null,
     icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
       </svg>
     ),
-    desc: "An AI judge goes through each response and marks it as correct, partial, or wrong based on a fixed rubric. If something critical fails, the run stops right away.",
   },
   {
-    n: "05",
-    title: "Share Your Feedback",
+    label: "Coming Soon",
+    labelColor: "#6b7280",
+    labelBg: "#f3f4f6",
+    active: false,
+    title: "IVR Automation",
+    desc: "Automatically navigate IVR trees, test DTMF and speech recognition paths, and verify that every menu option routes customers correctly.",
+    href: null,
+    cta: null,
     icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3" />
       </svg>
     ),
-    desc: "Once your run is complete, let us know how it went. Your feedback helps us improve the pipeline and make future tests even more reliable.",
   },
 ];
 
@@ -70,23 +65,32 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-6 py-0 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto flex items-center justify-between h-16">
-          <Image
-            src="/ist-logo.png"
-            alt="IST Networks — a Teleperformance Company"
-            width={56}
-            height={40}
-            priority
-          />
-          <div className="text-right">
-            <p className="text-sm font-semibold text-gray-800 leading-tight">
-              Voice Bot Test Automation
-            </p>
-            <p className="text-xs text-gray-400 leading-tight">
-              Quality Management
-            </p>
+      {/* Sticky navbar */}
+      <header className="bg-white border-b border-gray-100 px-6 py-0 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto flex items-center justify-between h-16">
+          <a href="/">
+            <Image
+              src="/ist-logo.png"
+              alt="IST Networks — a Teleperformance Company"
+              width={56}
+              height={40}
+              priority
+            />
+          </a>
+          <div className="flex items-center gap-3">
+            <a
+              href="/admin/login"
+              className="px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors"
+            >
+              Sign In
+            </a>
+            <a
+              href="/admin/login"
+              className="px-4 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              style={{ backgroundColor: "#0075BE" }}
+            >
+              Register
+            </a>
           </div>
         </div>
       </header>
@@ -96,19 +100,22 @@ export default function Home() {
         <div className="absolute inset-0 flex items-center justify-end pr-8 pointer-events-none select-none">
           <Image src="/ist-logo.png" alt="" width={420} height={297} className="opacity-[0.06]" aria-hidden="true" />
         </div>
-        <div className="relative max-w-4xl mx-auto">
+        <div className="relative max-w-6xl mx-auto">
           <p className="text-xs font-semibold tracking-widest uppercase text-blue-200 mb-3">
             Quality Management · IST Networks
           </p>
-          <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-6 max-w-2xl">
-            Voice Bot Test Automation
+          <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-4 max-w-2xl">
+            Bot Test Automation Platform
           </h1>
+          <p className="text-blue-100 text-sm max-w-xl leading-relaxed mb-8">
+            End-to-end automated testing for voice bots, chat bots, and IVR systems — powered by AI.
+          </p>
           <a
             href="/step-1-upload-docs"
             className="inline-flex items-center gap-2 bg-white text-sm font-semibold px-8 py-3.5 rounded-full transition-opacity hover:opacity-90"
             style={{ color: "#0075BE" }}
           >
-            Start Test Automation
+            Get Started
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
             </svg>
@@ -116,28 +123,62 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Pipeline steps */}
+      {/* Product cards */}
       <section className="px-6 py-16 bg-white border-b border-gray-100">
-        <div className="max-w-4xl mx-auto grid grid-cols-1 gap-8">
-          {steps.map((s) => (
-            <div key={s.n} className="flex gap-4 items-start">
+        <div className="max-w-6xl mx-auto">
+          <p className="text-xs font-semibold tracking-widest uppercase text-gray-400 mb-8">Our Products</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {products.map((p) => (
               <div
-                className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
-                style={{ background: "#e8f3fb", color: "#0075BE" }}
+                key={p.title}
+                className={`rounded-2xl border p-6 flex flex-col transition-shadow ${
+                  p.active
+                    ? "border-[#0075BE] shadow-md hover:shadow-lg bg-white"
+                    : "border-gray-100 bg-gray-50 opacity-70"
+                }`}
               >
-                {s.icon}
+                {/* Badge */}
+                <div className="flex items-center justify-between mb-5">
+                  <span
+                    className="text-xs font-semibold px-2.5 py-1 rounded-full"
+                    style={{ color: p.labelColor, backgroundColor: p.labelBg }}
+                  >
+                    {p.label}
+                  </span>
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center"
+                    style={p.active ? { background: "#e8f3fb", color: "#0075BE" } : { background: "#e5e7eb", color: "#9ca3af" }}
+                  >
+                    {p.icon}
+                  </div>
+                </div>
+
+                <h3 className="text-lg font-bold text-gray-900 mb-2">{p.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed flex-1">{p.desc}</p>
+
+                {p.active && p.href && (
+                  <a
+                    href={p.href}
+                    className="mt-6 inline-flex items-center gap-2 text-sm font-semibold transition-opacity hover:opacity-80"
+                    style={{ color: "#0075BE" }}
+                  >
+                    {p.cta}
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                    </svg>
+                  </a>
+                )}
+
+                {!p.active && (
+                  <p className="mt-6 text-xs text-gray-400 font-medium">Available in a future release</p>
+                )}
               </div>
-              <div>
-                <span className="text-sm font-bold" style={{ color: "#0075BE" }}>{s.n}</span>
-                <h3 className="text-base font-semibold text-gray-900 mt-0.5 mb-1">{s.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{s.desc}</p>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Feedback form — Step 05 */}
+      {/* Feedback form */}
       <div className="px-6 py-20 relative overflow-hidden flex-1 flex items-center justify-center">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
           <Image src="/ist-logo.png" alt="" width={600} height={424} className="opacity-[0.04]" aria-hidden="true" />
@@ -204,8 +245,33 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Login / Register CTA */}
+      <section className="px-6 py-16 border-t border-gray-100" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div>
+            <h2 className="text-xl font-bold text-white mb-1">Ready to get started?</h2>
+            <p className="text-blue-100 text-sm">Sign in to your account or register to access the full platform.</p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href="/admin/login"
+              className="px-6 py-2.5 rounded-full text-sm font-semibold border border-white/40 text-white hover:bg-white/10 transition-colors"
+            >
+              Sign In
+            </a>
+            <a
+              href="/admin/login"
+              className="px-6 py-2.5 rounded-full text-sm font-semibold bg-white hover:opacity-90 transition-opacity"
+              style={{ color: "#0075BE" }}
+            >
+              Register
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
-      <footer className="py-6 px-6 text-center text-xs text-gray-300 border-t border-gray-100">
+      <footer className="py-6 px-6 text-center text-xs text-gray-300 border-t border-gray-100 bg-white">
         IST Networks — a Teleperformance Company
       </footer>
     </div>
