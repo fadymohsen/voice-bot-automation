@@ -101,7 +101,7 @@ export default function Home() {
       {/* Hero */}
       <section className="relative overflow-hidden px-6 py-20" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
         <div className="absolute inset-0 flex items-center justify-end pr-8 pointer-events-none select-none">
-          <Image src="/ist-logo.png" alt="" width={420} height={297} className="opacity-[0.06]" aria-hidden="true" />
+          <Image src="/ist-logo.png" alt="" width={420} height={297} className="opacity-[0.15]" style={{ filter: "brightness(0) invert(1)" }} aria-hidden="true" />
         </div>
         <div className="relative max-w-6xl mx-auto">
           <p className="text-xs font-semibold tracking-widest uppercase text-blue-200 mb-3">
@@ -274,7 +274,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="py-5 px-6 text-center text-xs text-white/70" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
+      <footer className="py-5 px-6 text-center text-xs font-bold text-white/80" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
         &copy; 2026 IST Networks — a Teleperformance Company
       </footer>
     </div>
