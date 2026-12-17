@@ -1,18 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 function isSysAdmin(role: string) {
   return role === "system_admin" || role === "admin";
-}
-
-function getStoredRole(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    const user = JSON.parse(localStorage.getItem("admin_user") ?? "null");
-    return user?.role ?? "";
-  } catch { return ""; }
 }
 
 const NAV = [
@@ -76,7 +69,15 @@ const NAV = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const role = getStoredRole();
+  const [role, setRole] = useState("");
+
+  useEffect(() => {
+    try {
+      const user = JSON.parse(localStorage.getItem("admin_user") ?? "null");
+      setRole(user?.role ?? "");
+    } catch { /* ignore */ }
+  }, []);
+
   const visibleNav = NAV.filter(item => item.label !== "Users" || isSysAdmin(role));
 
   function isActive(href: string) {
