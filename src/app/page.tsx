@@ -77,6 +77,9 @@ export default function Home() {
               priority
             />
           </a>
+          <div className="hidden sm:block text-sm font-semibold text-gray-700 mr-2">
+            Quality Management Automation Tool
+          </div>
           <div className="flex items-center gap-3">
             <a
               href="/admin/login"
