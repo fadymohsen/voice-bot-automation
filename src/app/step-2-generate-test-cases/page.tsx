@@ -21,6 +21,8 @@ const DEFAULT_GUIDELINES = `- Generate at least 2 variations per question (direc
 - Keep questions concise and representative of real user utterances.`;
 
 interface TestCase {
+  testName: string;
+  description: string;
   question: string;
   expectedAnswer: string;
   isEdgeCase: boolean;
@@ -285,30 +287,40 @@ function GenerateTestCasesContent() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-100">
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-10">#</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-2/5">Question</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400">Expected Answer</th>
-                          <th className="px-4 py-3 text-center text-xs font-semibold text-gray-400 w-24">Type</th>
+                        <tr className="border-b border-gray-100 bg-gray-50/60">
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-20">TC-ID</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-44">Test Name</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-56">Description</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400">Steps / Question</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400">Expected Result / Answer / Comments</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {testCases.map((tc, i) => (
-                          <tr key={i} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 transition-colors">
-                            <td className="px-4 py-3 text-xs text-gray-300 tabular-nums">{i + 1}</td>
-                            <td className="px-4 py-3 text-gray-800 font-medium align-top">{tc.question}</td>
-                            <td className="px-4 py-3 text-gray-500 align-top text-xs leading-relaxed">{tc.expectedAnswer}</td>
-                            <td className="px-4 py-3 text-center align-top">
-                              {tc.isOutOfScope ? (
-                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-500">Out of scope</span>
-                              ) : tc.isEdgeCase ? (
-                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600">Edge case</span>
-                              ) : (
-                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-600">In scope</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
+                        {testCases.map((tc, i) => {
+                          const tcId = `TC-${String(i + 1).padStart(3, "0")}`;
+                          return (
+                            <tr key={i} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 transition-colors">
+                              <td className="px-4 py-3 align-top">
+                                <span className="font-mono text-xs font-bold" style={{ color: "#0075BE" }}>{tcId}</span>
+                              </td>
+                              <td className="px-4 py-3 align-top">
+                                <p className="text-xs font-semibold text-gray-800 leading-snug">{tc.testName}</p>
+                                <span className="mt-1 inline-block">
+                                  {tc.isOutOfScope ? (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-500">Out of scope</span>
+                                  ) : tc.isEdgeCase ? (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600">Edge case</span>
+                                  ) : (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-600">In scope</span>
+                                  )}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-gray-500 align-top leading-relaxed">{tc.description}</td>
+                              <td className="px-4 py-3 text-xs text-gray-700 align-top leading-relaxed">{tc.question}</td>
+                              <td className="px-4 py-3 text-xs text-gray-500 align-top leading-relaxed">{tc.expectedAnswer}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

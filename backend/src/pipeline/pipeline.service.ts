@@ -65,6 +65,8 @@ export class PipelineService {
       generatedCases.map((c) =>
         this.testCaseRepo.create({
           testRunId: testRun.id,
+          testName: c.testName,
+          description: c.description,
           question: c.question,
           expectedAnswer: c.expectedAnswer,
           isEdgeCase: c.isEdgeCase,
@@ -87,15 +89,19 @@ export class PipelineService {
       order: { createdAt: 'ASC' },
     });
 
-    const rows: (string | number | boolean)[][] = [
-      ['#', 'Question', 'Expected Answer', 'Edge Case', 'Out of Scope'],
-      ...testCases.map((tc, i) => [
-        i + 1,
-        tc.question,
-        tc.expectedAnswer,
-        tc.isEdgeCase ? 'Yes' : 'No',
-        tc.isOutOfScope ? 'Yes' : 'No',
-      ]),
+    const rows: (string | number)[][] = [
+      ['TC-ID', 'Test Name', 'Description', 'Steps / Question', 'Expected Result / Answer / Comments'],
+      ...testCases.map((tc, i) => {
+        const tcId = `TC-${String(i + 1).padStart(3, '0')}`;
+        const type = tc.isOutOfScope ? 'Out of Scope' : tc.isEdgeCase ? 'Edge Case' : 'In Scope';
+        return [
+          tcId,
+          tc.testName ?? '',
+          tc.description ?? '',
+          tc.question,
+          `${tc.expectedAnswer}\n\n[${type}]`,
+        ];
+      }),
     ];
 
     const wb = XLSX.utils.book_new();
@@ -103,11 +109,11 @@ export class PipelineService {
 
     // Column widths
     ws['!cols'] = [
-      { wch: 4 },
+      { wch: 8 },
+      { wch: 35 },
+      { wch: 45 },
       { wch: 50 },
       { wch: 70 },
-      { wch: 12 },
-      { wch: 12 },
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, 'Test Cases');

@@ -3,6 +3,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { QaPair } from './kb-parser.service';
 
 export interface GeneratedTestCase {
+  testName: string;
+  description: string;
   question: string;
   expectedAnswer: string;
   isEdgeCase: boolean;
@@ -49,8 +51,18 @@ Generate a comprehensive set of test cases. For each in-scope pair:
 For out-of-scope pairs:
 1. Create questions that test the bot correctly refuses or says it doesn't know.
 
+For every test case produce:
+- testName: a short, unique identifier title (e.g. "Verify working hours response")
+- description: one sentence explaining what this test case validates
+- question: the exact utterance to send to the bot (the test step / input)
+- expectedAnswer: the full expected bot response or key points it must contain
+- isEdgeCase: true if this is a rephrased/dialect/edge variation
+- isOutOfScope: true if the bot should refuse or redirect
+
 Return a valid JSON array:
 [{
+  "testName": "...",
+  "description": "...",
   "question": "...",
   "expectedAnswer": "...",
   "isEdgeCase": false,

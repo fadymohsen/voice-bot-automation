@@ -27,6 +27,12 @@ export class TestCase {
   @JoinColumn({ name: 'testRunId' })
   testRun: TestRun;
 
+  @Column({ nullable: true })
+  testName: string;
+
+  @Column({ nullable: true, type: 'text' })
+  description: string;
+
   @Column()
   question: string;
 
