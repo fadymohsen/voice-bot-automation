@@ -154,9 +154,6 @@ export default function Home() {
           <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-4 max-w-2xl">
             Bot Test Automation Platform
           </h1>
-          <p className="text-blue-100 text-sm max-w-xl leading-relaxed mb-8">
-            End-to-end automated testing for voice bots, chat bots, and IVR systems — powered by AI.
-          </p>
           <a
             href="/step-1-upload-docs"
             className="inline-flex items-center gap-2 bg-white text-sm font-semibold px-8 py-3.5 rounded-full transition-opacity hover:opacity-90"
