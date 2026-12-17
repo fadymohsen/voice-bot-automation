@@ -154,16 +154,6 @@ export default function Home() {
           <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-4 max-w-2xl">
             Bot Test Automation Platform
           </h1>
-          <a
-            href="/step-1-upload-docs"
-            className="inline-flex items-center gap-2 bg-white text-sm font-semibold px-8 py-3.5 rounded-full transition-opacity hover:opacity-90"
-            style={{ color: "#0075BE" }}
-          >
-            Get Started
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-            </svg>
-          </a>
         </div>
       </section>
 
