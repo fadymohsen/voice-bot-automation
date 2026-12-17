@@ -24,7 +24,14 @@ export class UsersService implements OnModuleInit {
     if (!email || !password) return;
 
     const exists = await this.repo.findOneBy({ email });
-    if (exists) return;
+    if (exists) {
+      // Ensure the seed admin always has system_admin role
+      if (exists.role !== UserRole.SYSTEM_ADMIN) {
+        await this.repo.save({ ...exists, role: UserRole.SYSTEM_ADMIN });
+        console.log(`[UsersService] Admin role updated to system_admin: ${email}`);
+      }
+      return;
+    }
 
     const passwordHash = await bcrypt.hash(password, 12);
     const admin = this.repo.create({
