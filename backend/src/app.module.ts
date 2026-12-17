@@ -10,6 +10,7 @@ import { ReportsModule } from './reports/reports.module';
 import { PipelineModule } from './pipeline/pipeline.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { UserRequestsModule } from './user-requests/user-requests.module';
 import { JwtAuthGuard } from './auth/jwt.guard';
 
 @Module({
@@ -53,6 +54,7 @@ import { JwtAuthGuard } from './auth/jwt.guard';
     PipelineModule,
     UsersModule,
     AuthModule,
+    UserRequestsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -13,6 +13,16 @@ type User = {
   createdAt: string;
 };
 
+type UserRequest = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+};
+
 const ROLES = [
   { value: 'quality_control_engineer', label: 'Quality Control Engineer' },
   { value: 'project_manager', label: 'Project Manager' },
@@ -47,9 +57,16 @@ function authHeaders() {
 }
 
 export default function UsersPage() {
+  const [tab, setTab] = useState<'users' | 'requests'>('users');
+
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // User requests
+  const [requests, setRequests] = useState<UserRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [updatingRequest, setUpdatingRequest] = useState<string | null>(null);
 
   // Modal state
   const [modalMode, setModalMode] = useState<ModalMode>(null);
@@ -79,7 +96,45 @@ export default function UsersPage() {
     }
   }
 
-  useEffect(() => { fetchUsers(); }, []);
+  async function fetchRequests() {
+    setRequestsLoading(true);
+    try {
+      const res = await fetch(`${API}/api/user-requests`, { headers: authHeaders() });
+      if (!res.ok) throw new Error();
+      setRequests(await res.json());
+    } catch {
+      // silent
+    } finally {
+      setRequestsLoading(false);
+    }
+  }
+
+  async function handleRequestStatus(id: string, status: 'approved' | 'rejected') {
+    setUpdatingRequest(id);
+    try {
+      await fetch(`${API}/api/user-requests/${id}/status`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ status }),
+      });
+      await fetchRequests();
+    } catch {
+      // silent
+    } finally {
+      setUpdatingRequest(null);
+    }
+  }
+
+  async function handleDeleteRequest(id: string) {
+    try {
+      await fetch(`${API}/api/user-requests/${id}`, { method: 'DELETE', headers: authHeaders() });
+      await fetchRequests();
+    } catch {
+      // silent
+    }
+  }
+
+  useEffect(() => { fetchUsers(); fetchRequests(); }, []);
 
   useEffect(() => {
     if (!rolePickerOpen) return;
@@ -187,7 +242,31 @@ export default function UsersPage() {
         </button>
       </div>
 
-      {/* Stats */}
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 border-b border-gray-100">
+        {(['users', 'requests'] as const).map(t => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-4 py-2 text-sm font-semibold capitalize transition-colors border-b-2 -mb-px ${
+              tab === t ? 'border-[#0075BE] text-[#0075BE]' : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {t === 'users' ? 'Users' : (
+              <span className="flex items-center gap-1.5">
+                User Requests
+                {requests.filter(r => r.status === 'pending').length > 0 && (
+                  <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold text-white rounded-full" style={{ backgroundColor: '#0075BE' }}>
+                    {requests.filter(r => r.status === 'pending').length}
+                  </span>
+                )}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'users' && (
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: 'Total Users', value: users.length },
@@ -200,8 +279,91 @@ export default function UsersPage() {
           </div>
         ))}
       </div>
+      )}
 
-      {/* Table */}
+      {/* User Requests Tab */}
+      {tab === 'requests' && (
+        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+          {requestsLoading ? (
+            <div className="p-12 text-center text-sm text-gray-400">Loading...</div>
+          ) : requests.length === 0 ? (
+            <div className="p-12 text-center text-sm text-gray-400">No requests yet</div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="border-b border-gray-100">
+                <tr>
+                  {['Name', 'Email', 'Role', 'Status', 'Date', ''].map(h => (
+                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {requests.map(req => (
+                  <tr key={req.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-3 font-medium text-gray-900">{req.firstName} {req.lastName}</td>
+                    <td className="px-4 py-3 text-gray-500">{req.email}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${roleBadgeClass(req.role)}`}>
+                        {roleLabel(req.role)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                        req.status === 'approved' ? 'bg-green-100 text-green-700' :
+                        req.status === 'rejected' ? 'bg-red-100 text-red-700' :
+                        'bg-yellow-100 text-yellow-700'
+                      }`}>
+                        {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-400 text-xs">{new Date(req.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2 justify-end">
+                        {req.status === 'pending' && (
+                          <>
+                            <button
+                              onClick={() => handleRequestStatus(req.id, 'approved')}
+                              disabled={updatingRequest === req.id}
+                              className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-40"
+                              title="Approve"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                              </svg>
+                            </button>
+                            <button
+                              onClick={() => handleRequestStatus(req.id, 'rejected')}
+                              disabled={updatingRequest === req.id}
+                              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
+                              title="Reject"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                              </svg>
+                            </button>
+                          </>
+                        )}
+                        <button
+                          onClick={() => handleDeleteRequest(req.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Delete"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* Users Table */}
+      {tab === 'users' && (
       <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-sm text-gray-400">Loading...</div>
@@ -273,6 +435,7 @@ export default function UsersPage() {
           </table>
         )}
       </div>
+      )}
 
       {/* Create / Edit Modal */}
       {modalMode && (

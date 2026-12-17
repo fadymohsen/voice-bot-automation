@@ -3,6 +3,14 @@
 import Image from "next/image";
 import { useState } from "react";
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
+
+const REQUEST_ROLES = [
+  { value: "quality_control_engineer", label: "Quality Control Engineer" },
+  { value: "project_manager", label: "Project Manager" },
+  { value: "developer", label: "Developer" },
+];
+
 const products = [
   {
     label: "Under Development",
@@ -55,6 +63,42 @@ export default function Home() {
   const [feedback, setFeedback] = useState({ name: "", message: "" });
   const [sent, setSent] = useState(false);
 
+  // Request a User modal
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestForm, setRequestForm] = useState({ firstName: "", lastName: "", email: "", role: "quality_control_engineer" });
+  const [requesting, setRequesting] = useState(false);
+  const [requestDone, setRequestDone] = useState(false);
+  const [requestError, setRequestError] = useState("");
+
+  async function handleRequestSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setRequesting(true);
+    setRequestError("");
+    try {
+      const res = await fetch(`${API}/api/user-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestForm),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message ?? "Request failed");
+      }
+      setRequestDone(true);
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  function closeRequestModal() {
+    setRequestOpen(false);
+    setRequestDone(false);
+    setRequestError("");
+    setRequestForm({ firstName: "", lastName: "", email: "", role: "quality_control_engineer" });
+  }
+
   function handleFeedbackSubmit(e: React.FormEvent) {
     e.preventDefault();
     const subject = encodeURIComponent("Voice Bot Test Automation Feedback");
@@ -81,18 +125,18 @@ export default function Home() {
             Quality Management Automation Tool
           </div>
           <div className="flex items-center gap-3">
-            <a
-              href="/admin/login"
+            <button
+              onClick={() => setRequestOpen(true)}
               className="px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors"
             >
-              Sign In
-            </a>
+              Request a User
+            </button>
             <a
               href="/admin/login"
               className="px-4 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{ backgroundColor: "#0075BE" }}
             >
-              Register
+              Sign In
             </a>
           </div>
         </div>
@@ -256,18 +300,18 @@ export default function Home() {
             <p className="text-blue-100 text-sm">Sign in to your account or register to access the full platform.</p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="/admin/login"
+            <button
+              onClick={() => setRequestOpen(true)}
               className="px-6 py-2.5 rounded-full text-sm font-semibold border border-white/40 text-white hover:bg-white/10 transition-colors"
             >
-              Sign In
-            </a>
+              Request a User
+            </button>
             <a
               href="/admin/login"
               className="px-6 py-2.5 rounded-full text-sm font-semibold bg-white hover:opacity-90 transition-opacity"
               style={{ color: "#0075BE" }}
             >
-              Register
+              Sign In
             </a>
           </div>
         </div>
@@ -277,6 +321,119 @@ export default function Home() {
       <footer className="py-5 px-6 text-center text-xs font-bold text-white/80" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
         &copy; 2026 IST Networks — a Teleperformance Company
       </footer>
+
+      {/* Request a User Modal */}
+      {requestOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            {requestDone ? (
+              <div className="text-center py-6">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "#e8f3fb", color: "#0075BE" }}>
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                  </svg>
+                </div>
+                <p className="text-sm font-semibold text-gray-900 mb-1">Request submitted</p>
+                <p className="text-xs text-gray-400 mb-6">An admin will review your request and create your account.</p>
+                <button
+                  onClick={closeRequestModal}
+                  className="px-6 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: "#0075BE" }}
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-lg font-bold text-gray-900">Request a User</h2>
+                  <button onClick={closeRequestModal} className="p-1 text-gray-400 hover:text-gray-600 transition-colors">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                {requestError && (
+                  <div className="mb-4 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+                    {requestError}
+                  </div>
+                )}
+
+                <form onSubmit={handleRequestSubmit} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
+                      <input
+                        type="text"
+                        required
+                        autoComplete="off"
+                        value={requestForm.firstName}
+                        onChange={e => setRequestForm(f => ({ ...f, firstName: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
+                      <input
+                        type="text"
+                        required
+                        autoComplete="off"
+                        value={requestForm.lastName}
+                        onChange={e => setRequestForm(f => ({ ...f, lastName: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">IST Email Address</label>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="off"
+                      inputMode="email"
+                      placeholder="name@istnetworks.com"
+                      value={requestForm.email}
+                      onChange={e => setRequestForm(f => ({ ...f, email: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Role</label>
+                    <select
+                      value={requestForm.role}
+                      onChange={e => setRequestForm(f => ({ ...f, role: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    >
+                      {REQUEST_ROLES.map(r => (
+                        <option key={r.value} value={r.value}>{r.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={closeRequestModal}
+                      className="flex-1 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={requesting}
+                      className="flex-1 py-2 text-sm font-semibold text-white rounded-lg transition-colors disabled:opacity-60"
+                      style={{ backgroundColor: "#0075BE" }}
+                    >
+                      {requesting ? "Submitting..." : "Submit Request"}
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
