@@ -173,9 +173,20 @@ export default function UploadDocs() {
               <h2 className="text-2xl font-bold text-gray-900 mt-1 mb-2">
                 Upload Knowledge Base
               </h2>
-              <p className="text-sm text-gray-500">
-                Upload your KB files to begin. The pipeline will parse them and generate structured test cases automatically. Accepted formats: PDF, DOCX, TXT, XLSX, CSV.
+              <p className="text-sm text-gray-500 mb-4">
+                Upload your knowledge base documents to begin. The pipeline will parse them and automatically generate structured test cases.
               </p>
+              <div className="flex flex-wrap gap-2">
+                {["PDF", "DOCX", "TXT", "XLSX", "CSV"].map(fmt => (
+                  <span
+                    key={fmt}
+                    className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold"
+                    style={{ backgroundColor: "#e8f3fb", color: "#0075BE" }}
+                  >
+                    {fmt}
+                  </span>
+                ))}
+              </div>
             </div>
 
             {uploaded ? (
