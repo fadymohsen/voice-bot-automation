@@ -3,6 +3,18 @@
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 
+function isSysAdmin(role: string) {
+  return role === "system_admin" || role === "admin";
+}
+
+function getStoredRole(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const user = JSON.parse(localStorage.getItem("admin_user") ?? "null");
+    return user?.role ?? "";
+  } catch { return ""; }
+}
+
 const NAV = [
   {
     label: "Overview",
@@ -64,6 +76,8 @@ const NAV = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const role = getStoredRole();
+  const visibleNav = NAV.filter(item => item.label !== "Users" || isSysAdmin(role));
 
   function isActive(href: string) {
     if (href === "/admin") return pathname === "/admin";
@@ -88,7 +102,7 @@ export default function Sidebar() {
       <nav className="flex-1 px-3 py-4 overflow-y-auto">
         <p className="px-2 pb-2 text-[10px] font-semibold tracking-widest uppercase text-gray-400">Menu</p>
         <ul className="space-y-0.5">
-          {NAV.map((item) => {
+          {visibleNav.map((item) => {
             const active = isActive(item.href);
             return (
               <li key={item.label}>

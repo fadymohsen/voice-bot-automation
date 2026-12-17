@@ -8,10 +8,33 @@ type User = {
   id: string;
   email: string;
   name: string;
-  role: 'admin' | 'viewer';
+  role: string;
   isActive: boolean;
   createdAt: string;
 };
+
+const ROLES = [
+  { value: 'quality_control_engineer', label: 'Quality Control Engineer' },
+  { value: 'project_manager', label: 'Project Manager' },
+  { value: 'developer', label: 'Developer' },
+  { value: 'system_admin', label: 'System Admin' },
+];
+
+function roleLabel(role: string) {
+  return ROLES.find(r => r.value === role)?.label ?? role;
+}
+
+function roleBadgeClass(role: string) {
+  const map: Record<string, string> = {
+    quality_control_engineer: 'bg-blue-100 text-blue-700',
+    project_manager: 'bg-purple-100 text-purple-700',
+    developer: 'bg-green-100 text-green-700',
+    system_admin: 'bg-red-100 text-red-700',
+    admin: 'bg-red-100 text-red-700',
+    viewer: 'bg-gray-100 text-gray-600',
+  };
+  return map[role] ?? 'bg-gray-100 text-gray-600';
+}
 
 type ModalMode = 'create' | 'edit' | null;
 
@@ -31,7 +54,7 @@ export default function UsersPage() {
   // Modal state
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [editTarget, setEditTarget] = useState<User | null>(null);
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'viewer' as 'admin' | 'viewer' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'quality_control_engineer' });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -55,7 +78,7 @@ export default function UsersPage() {
   useEffect(() => { fetchUsers(); }, []);
 
   function openCreate() {
-    setForm({ name: '', email: '', password: '', role: 'viewer' });
+    setForm({ name: '', email: '', password: '', role: 'quality_control_engineer' });
     setFormError('');
     setEditTarget(null);
     setModalMode('create');
@@ -151,7 +174,7 @@ export default function UsersPage() {
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: 'Total Users', value: users.length },
-          { label: 'Admins', value: users.filter(u => u.role === 'admin').length },
+          { label: 'System Admins', value: users.filter(u => u.role === 'system_admin' || u.role === 'admin').length },
           { label: 'Active', value: users.filter(u => u.isActive).length },
         ].map(s => (
           <div key={s.label} className="bg-white border border-gray-100 rounded-xl p-4">
@@ -186,12 +209,8 @@ export default function UsersPage() {
                   <td className="px-4 py-3 font-medium text-gray-900">{user.name}</td>
                   <td className="px-4 py-3 text-gray-500">{user.email}</td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                      user.role === 'admin'
-                        ? 'bg-purple-100 text-purple-700'
-                        : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {user.role}
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${roleBadgeClass(user.role)}`}>
+                      {roleLabel(user.role)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -288,11 +307,12 @@ export default function UsersPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">Role</label>
                 <select
                   value={form.role}
-                  onChange={e => setForm(f => ({ ...f, role: e.target.value as 'admin' | 'viewer' }))}
+                  onChange={e => setForm(f => ({ ...f, role: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 >
-                  <option value="viewer">Viewer</option>
-                  <option value="admin">Admin</option>
+                  {ROLES.map(r => (
+                    <option key={r.value} value={r.value}>{r.label}</option>
+                  ))}
                 </select>
               </div>
             </div>

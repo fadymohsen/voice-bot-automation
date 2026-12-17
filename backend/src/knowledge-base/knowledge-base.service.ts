@@ -14,6 +14,7 @@ export class KnowledgeBaseService {
   async createFromUpload(
     name: string,
     uploadedFiles: Express.Multer.File[],
+    uploader?: { id: string; name: string; role: string } | null,
   ): Promise<KnowledgeBase> {
     const kb = this.repo.create({
       name,
@@ -26,6 +27,9 @@ export class KnowledgeBaseService {
         path: f.path,
       })),
       uploadDir: process.env.UPLOAD_DIR ?? './uploads',
+      uploadedById: uploader?.id ?? null,
+      uploadedByName: uploader?.name ?? null,
+      uploadedByRole: uploader?.role ?? null,
     });
     return this.repo.save(kb);
   }
@@ -41,6 +45,10 @@ export class KnowledgeBaseService {
 
   findAll(): Promise<KnowledgeBase[]> {
     return this.repo.find({ order: { createdAt: 'DESC' } });
+  }
+
+  findByUploader(uploadedById: string): Promise<KnowledgeBase[]> {
+    return this.repo.find({ where: { uploadedById }, order: { createdAt: 'DESC' } });
   }
 
   async findOne(id: string): Promise<KnowledgeBase> {

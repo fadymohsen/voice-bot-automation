@@ -50,8 +50,13 @@ export default function UploadDocs() {
     try {
       const form = new FormData();
       files.forEach((f) => form.append("files", f));
+      // Attach JWT if the user is logged in so the upload is tracked to their account
+      const token = typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
       const res = await fetch(`${API}/api/knowledge-base/upload`, {
         method: "POST",
+        headers,
         body: form,
       });
       if (!res.ok) {

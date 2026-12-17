@@ -30,7 +30,7 @@ export class UsersService implements OnModuleInit {
     const admin = this.repo.create({
       email,
       name: process.env.ADMIN_NAME ?? 'Admin',
-      role: UserRole.ADMIN,
+      role: UserRole.SYSTEM_ADMIN,
       passwordHash,
     });
     await this.repo.save(admin);
@@ -62,13 +62,13 @@ export class UsersService implements OnModuleInit {
     const user = this.repo.create({
       email: dto.email,
       name: dto.name,
-      role: dto.role ?? UserRole.VIEWER,
+      role: dto.role ?? UserRole.QUALITY_CONTROL_ENGINEER,
       passwordHash,
     });
     return this.repo.save(user);
   }
 
-  async update(id: string, updates: Partial<{ name: string; role: UserRole; isActive: boolean }>): Promise<User> {
+  async update(id: string, updates: Partial<{ name: string; role: string; isActive: boolean }>): Promise<User> {
     const user = await this.findOne(id);
     return this.repo.save({ ...user, ...updates });
   }

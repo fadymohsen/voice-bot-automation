@@ -16,7 +16,7 @@ export class AuthService {
 
     const secret = process.env.JWT_SECRET ?? 'changeme';
     const token = jwt.sign(
-      { sub: user.id, email: user.email, role: user.role },
+      { sub: user.id, email: user.email, name: user.name, role: user.role },
       secret,
       { expiresIn: '7d' },
     );

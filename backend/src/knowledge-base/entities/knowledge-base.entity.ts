@@ -38,6 +38,15 @@ export class KnowledgeBase {
   @Column({ nullable: true })
   uploadDir: string;
 
+  @Column({ nullable: true })
+  uploadedById: string;
+
+  @Column({ nullable: true })
+  uploadedByName: string;
+
+  @Column({ nullable: true })
+  uploadedByRole: string;
+
   @CreateDateColumn()
   createdAt: Date;
 

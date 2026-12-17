@@ -7,6 +7,12 @@ import {
 } from 'typeorm';
 
 export enum UserRole {
+  // New roles
+  QUALITY_CONTROL_ENGINEER = 'quality_control_engineer',
+  PROJECT_MANAGER = 'project_manager',
+  DEVELOPER = 'developer',
+  SYSTEM_ADMIN = 'system_admin',
+  // Legacy — kept so existing DB rows remain valid
   ADMIN = 'admin',
   VIEWER = 'viewer',
 }
@@ -22,8 +28,8 @@ export class User {
   @Column()
   name: string;
 
-  @Column({ type: 'enum', enum: UserRole, default: UserRole.VIEWER })
-  role: UserRole;
+  @Column({ default: UserRole.QUALITY_CONTROL_ENGINEER })
+  role: string;
 
   @Column({ select: false })
   passwordHash: string;

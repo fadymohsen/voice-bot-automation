@@ -10,14 +10,21 @@ import {
   UseInterceptors,
   UploadedFiles,
   BadRequestException,
+  Req,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as jwt from 'jsonwebtoken';
+import { Request } from 'express';
 import { KnowledgeBaseService } from './knowledge-base.service';
 import { CreateKnowledgeBaseDto } from './dto/create-knowledge-base.dto';
 import { Public } from '../auth/public.decorator';
+
+function isSysAdmin(role: string) {
+  return role === 'system_admin' || role === 'admin';
+}
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? './uploads';
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -41,6 +48,7 @@ export class KnowledgeBaseController {
   @Post('upload')
   @UseInterceptors(FilesInterceptor('files', 20, multerOptions))
   async upload(
+    @Req() req: Request,
     @UploadedFiles() files: Express.Multer.File[],
     @Body('name') name?: string,
   ) {
@@ -51,7 +59,21 @@ export class KnowledgeBaseController {
     const decodeName = (n: string) => Buffer.from(n, 'latin1').toString('utf8');
     files.forEach((f) => { f.originalname = decodeName(f.originalname); });
     const kbName = name?.trim() || files[0].originalname.replace(/\.[^.]+$/, '');
-    return this.service.createFromUpload(kbName, files);
+
+    // Optionally track who uploaded — extract JWT if present (endpoint is public)
+    let uploader: { id: string; name: string; role: string } | null = null;
+    const authHeader = req.headers['authorization'];
+    if (authHeader?.startsWith('Bearer ')) {
+      try {
+        const secret = process.env.JWT_SECRET ?? 'changeme';
+        const payload = jwt.verify(authHeader.slice(7), secret) as {
+          sub: string; name?: string; email: string; role: string;
+        };
+        uploader = { id: payload.sub, name: payload.name ?? payload.email, role: payload.role };
+      } catch { /* invalid token — treat as anonymous */ }
+    }
+
+    return this.service.createFromUpload(kbName, files, uploader);
   }
 
   @Post()
@@ -60,7 +82,11 @@ export class KnowledgeBaseController {
   }
 
   @Get()
-  findAll() {
+  findAll(@Req() req: Request) {
+    const user = (req as any).user as { sub: string; role: string } | undefined;
+    if (user && !isSysAdmin(user.role)) {
+      return this.service.findByUploader(user.sub);
+    }
     return this.service.findAll();
   }
 

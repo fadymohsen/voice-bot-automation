@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UserRole } from './entities/user.entity';
 
 @Controller('users')
 export class UsersController {
@@ -30,7 +29,7 @@ export class UsersController {
   @Patch(':id')
   update(
     @Param('id') id: string,
-    @Body() body: Partial<{ name: string; role: UserRole; isActive: boolean }>,
+    @Body() body: Partial<{ name: string; role: string; isActive: boolean }>,
   ) {
     return this.usersService.update(id, body);
   }
