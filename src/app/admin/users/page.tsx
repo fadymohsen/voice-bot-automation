@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -58,6 +58,10 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
+  // Role picker
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const rolePickerRef = useRef<HTMLDivElement>(null);
+
   // Delete confirm
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -77,10 +81,22 @@ export default function UsersPage() {
 
   useEffect(() => { fetchUsers(); }, []);
 
+  useEffect(() => {
+    if (!rolePickerOpen) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (rolePickerRef.current && !rolePickerRef.current.contains(e.target as Node)) {
+        setRolePickerOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [rolePickerOpen]);
+
   function openCreate() {
     setForm({ name: '', email: '', password: '', role: 'quality_control_engineer' });
     setFormError('');
     setEditTarget(null);
+    setRolePickerOpen(false);
     setModalMode('create');
   }
 
@@ -88,6 +104,7 @@ export default function UsersPage() {
     setForm({ name: user.name, email: user.email, password: '', role: user.role });
     setFormError('');
     setEditTarget(user);
+    setRolePickerOpen(false);
     setModalMode('edit');
   }
 
@@ -271,11 +288,16 @@ export default function UsersPage() {
               </div>
             )}
 
+            {/* Hidden dummy fields to prevent browser autofill injection */}
+            <input type="text" name="prevent_autofill" style={{ display: 'none' }} readOnly />
+            <input type="password" name="prevent_autofill_pw" style={{ display: 'none' }} readOnly />
+
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Full Name</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={form.name}
                   onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -286,7 +308,9 @@ export default function UsersPage() {
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
                     <input
-                      type="email"
+                      type="text"
+                      autoComplete="off"
+                      inputMode="email"
                       value={form.email}
                       onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -296,6 +320,7 @@ export default function UsersPage() {
                     <label className="block text-xs font-medium text-gray-700 mb-1">Password</label>
                     <input
                       type="password"
+                      autoComplete="new-password"
                       value={form.password}
                       onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -305,15 +330,51 @@ export default function UsersPage() {
               )}
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Role</label>
-                <select
-                  value={form.role}
-                  onChange={e => setForm(f => ({ ...f, role: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                >
-                  {ROLES.map(r => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
-                  ))}
-                </select>
+                <div ref={rolePickerRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setRolePickerOpen(o => !o)}
+                    className="w-full flex items-center justify-between px-3 py-2 border rounded-lg text-sm transition-colors bg-white"
+                    style={rolePickerOpen ? { borderColor: '#0075BE', boxShadow: '0 0 0 2px #0075BE33' } : { borderColor: '#d1d5db' }}
+                  >
+                    <span className="text-gray-900">{ROLES.find(r => r.value === form.role)?.label ?? form.role}</span>
+                    <svg
+                      className="w-4 h-4 text-gray-400 transition-transform"
+                      style={{ transform: rolePickerOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                      fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                  </button>
+                  {rolePickerOpen && (
+                    <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+                      {ROLES.map(r => {
+                        const selected = form.role === r.value;
+                        return (
+                          <button
+                            key={r.value}
+                            type="button"
+                            onClick={() => { setForm(f => ({ ...f, role: r.value })); setRolePickerOpen(false); }}
+                            className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-left transition-colors"
+                            style={selected
+                              ? { backgroundColor: '#0075BE', color: '#fff' }
+                              : { color: '#374151' }
+                            }
+                            onMouseEnter={e => { if (!selected) (e.currentTarget as HTMLElement).style.backgroundColor = '#f0f9ff'; }}
+                            onMouseLeave={e => { if (!selected) (e.currentTarget as HTMLElement).style.backgroundColor = ''; }}
+                          >
+                            <span>{r.label}</span>
+                            {selected && (
+                              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                              </svg>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
