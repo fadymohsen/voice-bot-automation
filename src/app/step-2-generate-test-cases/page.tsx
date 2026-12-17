@@ -74,7 +74,13 @@ function GenerateTestCasesContent() {
       });
 
       if (!res.ok) {
-        const msg = await res.text().catch(() => "Generation failed");
+        const text = await res.text().catch(() => "Generation failed");
+        let msg = text;
+        try { msg = JSON.parse(text).message ?? text; } catch { /* not JSON */ }
+        // Surface a helpful re-upload hint when files are missing server-side
+        if (msg.toLowerCase().includes("could not extract")) {
+          msg = "The uploaded files are no longer available on the server (this happens after a redeployment). Please go back to Step 01 and re-upload your files.";
+        }
         throw new Error(msg);
       }
 
@@ -218,8 +224,17 @@ function GenerateTestCasesContent() {
 
             {/* Error */}
             {error && (
-              <div className="mb-6 text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-3">
-                {error}
+              <div className="mb-6 bg-red-50 border border-red-100 rounded-lg px-4 py-3 flex items-start justify-between gap-4">
+                <p className="text-xs text-red-500 leading-relaxed">{error}</p>
+                {error.includes("re-upload") && (
+                  <a
+                    href="/step-1-upload-docs"
+                    className="shrink-0 text-xs font-semibold text-white px-3 py-1.5 rounded-full transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: "#0075BE" }}
+                  >
+                    Go to Step 01
+                  </a>
+                )}
               </div>
             )}
 

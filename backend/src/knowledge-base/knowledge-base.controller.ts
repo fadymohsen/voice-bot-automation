@@ -47,6 +47,9 @@ export class KnowledgeBaseController {
     if (!files || files.length === 0) {
       throw new BadRequestException('No files provided');
     }
+    // Multer sends originalname as latin-1; decode to UTF-8 for non-ASCII filenames
+    const decodeName = (n: string) => Buffer.from(n, 'latin1').toString('utf8');
+    files.forEach((f) => { f.originalname = decodeName(f.originalname); });
     const kbName = name?.trim() || files[0].originalname.replace(/\.[^.]+$/, '');
     return this.service.createFromUpload(kbName, files);
   }
