@@ -274,8 +274,8 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="py-6 px-6 text-center text-xs text-gray-300 border-t border-gray-100 bg-white">
-        IST Networks — a Teleperformance Company
+      <footer className="py-5 px-6 text-center text-xs text-white/70" style={{ background: "linear-gradient(135deg, #0075BE 0%, #005691 100%)" }}>
+        &copy; 2026 IST Networks — a Teleperformance Company
       </footer>
     </div>
   );
