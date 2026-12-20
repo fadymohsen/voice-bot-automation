@@ -16,14 +16,22 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production
 
 type UploadedFile = { name: string; size: number; ext: string };
 
+const SESSION_KEY = "step1_state";
+
+function loadSession() {
+  if (typeof window === "undefined") return null;
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? "null"); } catch { return null; }
+}
+
 export default function UploadDocs() {
-  const [testCaseTitle, setTestCaseTitle] = useState('');
+  const saved = loadSession();
+  const [testCaseTitle, setTestCaseTitle] = useState<string>(saved?.testCaseTitle ?? '');
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState<{ id: string; name: string } | null>(null);
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-  const [kbName, setKbName] = useState<string>('');
+  const [uploaded, setUploaded] = useState<{ id: string; name: string } | null>(saved?.uploaded ?? null);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(saved?.uploadedFiles ?? []);
+  const [kbName, setKbName] = useState<string>(saved?.kbName ?? '');
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [addingMore, setAddingMore] = useState(false);
@@ -31,6 +39,13 @@ export default function UploadDocs() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const addMoreRef = useRef<HTMLInputElement>(null);
+
+  function saveSession(patch: Record<string, unknown>) {
+    try {
+      const current = loadSession() ?? {};
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...current, ...patch }));
+    } catch { /* ignore */ }
+  }
 
   const accepted = [".pdf", ".docx", ".doc", ".txt", ".xlsx", ".csv"];
 
@@ -74,10 +89,13 @@ export default function UploadDocs() {
       }
       const data = await res.json();
       const title = testCaseTitle.trim();
-      setUploaded({ id: data.id, name: title });
+      const uploadedObj = { id: data.id, name: title };
+      const uploadedFilesList = files.map(f => ({ name: f.name, size: f.size, ext: f.name.split(".").pop() ?? "" }));
+      setUploaded(uploadedObj);
       setKbName(title);
-      setUploadedFiles(files.map(f => ({ name: f.name, size: f.size, ext: f.name.split(".").pop() ?? "" })));
+      setUploadedFiles(uploadedFilesList);
       setFiles([]);
+      saveSession({ uploaded: uploadedObj, kbName: title, uploadedFiles: uploadedFilesList, testCaseTitle: title });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
     } finally {
@@ -107,6 +125,7 @@ export default function UploadDocs() {
     setFiles([]);
     setError(null);
     setAddingMore(false);
+    try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
   }
 
   return (
@@ -246,7 +265,7 @@ export default function UploadDocs() {
                           className="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <button
-                          onClick={() => { if (titleDraft.trim()) { setKbName(titleDraft.trim()); setUploaded(u => u ? { ...u, name: titleDraft.trim() } : u); } setEditingTitle(false); }}
+                          onClick={() => { if (titleDraft.trim()) { const t = titleDraft.trim(); setKbName(t); setUploaded(u => { const next = u ? { ...u, name: t } : u; saveSession({ kbName: t, uploaded: next, testCaseTitle: t }); return next; }); } setEditingTitle(false); }}
                           className="px-3 py-1.5 text-xs font-semibold text-white rounded-lg"
                           style={{ backgroundColor: "#0075BE" }}
                         >Save</button>
@@ -366,7 +385,7 @@ export default function UploadDocs() {
                       autoComplete="off"
                       placeholder="e.g. IST Project Automation Testing Round 01"
                       value={testCaseTitle}
-                      onChange={e => setTestCaseTitle(e.target.value)}
+                      onChange={e => { setTestCaseTitle(e.target.value); saveSession({ testCaseTitle: e.target.value }); }}
                       className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:border-transparent"
                       style={{ focusRingColor: "#0075BE" } as React.CSSProperties}
                       onFocus={e => e.currentTarget.style.boxShadow = '0 0 0 2px #0075BE33'}
