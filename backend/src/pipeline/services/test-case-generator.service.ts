@@ -33,10 +33,10 @@ export class TestCaseGeneratorService {
   async generate(qaPairs: QaPair[], guidelines?: string): Promise<GeneratedTestCase[]> {
     this.logger.log(`Generating test cases from ${qaPairs.length} Q&A pairs...`);
 
-    // Cap to avoid token limit truncation (each test case ~200-300 tokens output)
-    const MAX_PAIRS = 20;
+    // Cap tightly to avoid token truncation (8 pairs × 2 cases × ~150 tokens = ~2400 tokens output)
+    const MAX_PAIRS = 8;
     const inScopePairs = qaPairs.filter((p) => !p.isOutOfScope).slice(0, MAX_PAIRS);
-    const outOfScopePairs = qaPairs.filter((p) => p.isOutOfScope).slice(0, 3);
+    const outOfScopePairs = qaPairs.filter((p) => p.isOutOfScope).slice(0, 2);
 
     const guidelinesSection = guidelines?.trim()
       ? `\n\nADDITIONAL GUIDELINES FROM THE QA TEAM:\n${guidelines.trim()}\n`
@@ -48,45 +48,44 @@ export class TestCaseGeneratorService {
       messages: [
         {
           role: 'user',
-          content: `You are a QA engineer building test cases for a voice bot.
+          content: `You are a QA engineer building test cases for a voice bot. Be concise — keep every field under 20 words.
 
-Given these Q&A pairs from the knowledge base:
-${JSON.stringify(inScopePairs, null, 2)}
+In-scope Q&A pairs:
+${JSON.stringify(inScopePairs)}
 
-And these out-of-scope topics (the bot should not know these):
-${JSON.stringify(outOfScopePairs, null, 2)}
+Out-of-scope topics (bot should refuse):
+${JSON.stringify(outOfScopePairs)}
 ${guidelinesSection}
-Generate a comprehensive set of test cases. For each in-scope pair:
-1. Use the question as-is (direct test)
-2. Create a dialect/phrasing variation (edge case)
+For each in-scope pair generate 2 test cases: (1) direct question as-is, (2) rephrased variation (isEdgeCase:true).
+For each out-of-scope pair generate 1 test case (isOutOfScope:true).
 
-For out-of-scope pairs:
-1. Create questions that test the bot correctly refuses or says it doesn't know.
+Fields (all required, all concise):
+- testName: short unique title (≤8 words)
+- description: one short sentence
+- question: exact utterance to send
+- expectedAnswer: key points the bot must cover (≤15 words)
+- isEdgeCase: boolean
+- isOutOfScope: boolean
 
-For every test case produce:
-- testName: a short, unique identifier title (e.g. "Verify working hours response")
-- description: one sentence explaining what this test case validates
-- question: the exact utterance to send to the bot (the test step / input)
-- expectedAnswer: the full expected bot response or key points it must contain
-- isEdgeCase: true if this is a rephrased/dialect/edge variation
-- isOutOfScope: true if the bot should refuse or redirect
-
-Return a valid JSON array:
-[{
-  "testName": "...",
-  "description": "...",
-  "question": "...",
-  "expectedAnswer": "...",
-  "isEdgeCase": false,
-  "isOutOfScope": false
-}]
-
-Return ONLY the JSON array, no other text.`,
+Return ONLY a JSON array, no markdown fences, no extra text:
+[{"testName":"...","description":"...","question":"...","expectedAnswer":"...","isEdgeCase":false,"isOutOfScope":false}]`,
         },
       ],
     });
 
     const text = response.content[0].type === 'text' ? response.content[0].text : '';
+
+    if (response.stop_reason === 'max_tokens') {
+      this.logger.warn(`Response was TRUNCATED (hit max_tokens). Trying to salvage partial JSON...`);
+      // Attempt to close the truncated array and parse what we have
+      const truncationFix = text.replace(/,\s*\{[^}]*$/, '').trimEnd();
+      const closed = truncationFix.endsWith(']') ? truncationFix : truncationFix + ']';
+      try {
+        const partial = JSON.parse(closed) as GeneratedTestCase[];
+        this.logger.warn(`Salvaged ${partial.length} test cases from truncated response`);
+        return partial;
+      } catch { /* fall through to normal parsing */ }
+    }
 
     try {
       return this.extractJsonArray<GeneratedTestCase>(text);
