@@ -26,7 +26,7 @@ export class FileReaderService {
 
     const buffer = fs.readFileSync(resolved);
 
-    if (ext === '.txt' || ext === '.csv') {
+    if (ext === '.txt' || ext === '.csv' || ext === '.md') {
       return buffer.toString('utf-8');
     }
 

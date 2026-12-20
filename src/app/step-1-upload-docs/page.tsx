@@ -47,7 +47,7 @@ export default function UploadDocs() {
     } catch { /* ignore */ }
   }
 
-  const accepted = [".pdf", ".docx", ".doc", ".txt", ".xlsx", ".csv"];
+  const accepted = [".pdf", ".docx", ".doc", ".txt", ".md", ".xlsx", ".csv"];
 
   function addFiles(incoming: FileList | null) {
     if (!incoming) return;
@@ -231,7 +231,7 @@ export default function UploadDocs() {
                 Upload your knowledge base documents to begin. The pipeline will parse them and automatically generate structured test cases.
               </p>
               <div className="flex flex-wrap gap-2">
-                {["PDF", "DOCX", "TXT", "XLSX", "CSV"].map(fmt => (
+                {["PDF", "DOCX", "TXT", "MD", "XLSX", "CSV"].map(fmt => (
                   <span
                     key={fmt}
                     className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold"
@@ -331,7 +331,7 @@ export default function UploadDocs() {
                   >
                     <input ref={addMoreRef} type="file" multiple accept={accepted.join(",")} className="sr-only" onChange={e => handleMoreFiles(e.target.files)} />
                     <p className="text-sm font-medium text-gray-700">Drop files here or <span style={{ color: "#0075BE" }}>browse</span></p>
-                    <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, XLSX, CSV</p>
+                    <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, MD, XLSX, CSV</p>
                   </div>
                 ) : (
                   <button
@@ -445,7 +445,7 @@ export default function UploadDocs() {
                         Drop files here or{" "}
                         <span style={{ color: "#0075BE" }}>browse</span>
                       </p>
-                      <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, XLSX, CSV · max 50 MB per file</p>
+                      <p className="text-xs text-gray-400 mt-1">PDF, DOCX, TXT, MD, XLSX, CSV · max 50 MB per file</p>
                     </div>
                   </div>
                 </div>
