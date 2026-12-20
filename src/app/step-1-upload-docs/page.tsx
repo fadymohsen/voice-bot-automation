@@ -340,7 +340,7 @@ export default function UploadDocs() {
                     Delete & Start Over
                   </button>
                   <a
-                    href={`/step-2-generate-test-cases?kbId=${uploaded.id}&kbName=${encodeURIComponent(kbName || uploaded.name)}`}
+                    href={`/step-2-generate-test-cases?kbId=${uploaded.id}&kbName=${encodeURIComponent(kbName || uploaded.name)}&files=${encodeURIComponent(uploadedFiles.map(f => f.name).join(","))}`}
                     className="px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
                     style={{ backgroundColor: "#0075BE" }}
                   >

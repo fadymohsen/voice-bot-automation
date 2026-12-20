@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
 const STEPS = [
@@ -33,13 +33,17 @@ function GenerateTestCasesContent() {
   const params = useSearchParams();
   const kbId = params.get("kbId") ?? "";
   const kbName = params.get("kbName") ?? "Knowledge Base";
+  const filesParam = params.get("files") ?? "";
+  const uploadedFiles = filesParam ? filesParam.split(",").filter(Boolean) : [];
 
   const [guidelines, setGuidelines] = useState(DEFAULT_GUIDELINES);
   const [loading, setLoading] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [testRunId, setTestRunId] = useState<string | null>(null);
   const [testCases, setTestCases] = useState<TestCase[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!kbId) setError("No knowledge base selected. Please go back to Step 1.");
@@ -49,11 +53,14 @@ function GenerateTestCasesContent() {
     e.preventDefault();
     if (!kbId || loading) return;
     setLoading(true);
+    setStopped(false);
     setError(null);
     setTestCases([]);
     setTestRunId(null);
 
-    // Animate progress messages
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     const messages = [
       "Reading uploaded files...",
       "Extracting Q&A pairs from documents...",
@@ -73,13 +80,13 @@ function GenerateTestCasesContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kbId, guidelines }),
+        signal: controller.signal,
       });
 
       if (!res.ok) {
         const text = await res.text().catch(() => "Generation failed");
         let msg = text;
         try { msg = JSON.parse(text).message ?? text; } catch { /* not JSON */ }
-        // Surface a helpful re-upload hint when files are missing server-side
         if (msg.toLowerCase().includes("could not extract")) {
           msg = "The uploaded files are no longer available on the server (this happens after a redeployment). Please go back to Step 01 and re-upload your files.";
         }
@@ -90,12 +97,21 @@ function GenerateTestCasesContent() {
       setTestRunId(data.testRunId);
       setTestCases(data.testCases ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Generation failed. Please try again.");
+      if (err instanceof Error && err.name === "AbortError") {
+        setStopped(true);
+      } else {
+        setError(err instanceof Error ? err.message : "Generation failed. Please try again.");
+      }
     } finally {
       clearInterval(ticker);
       setProgress("");
       setLoading(false);
+      abortRef.current = null;
     }
+  }
+
+  function handleStop() {
+    abortRef.current?.abort();
   }
 
   function handleDownload() {
@@ -213,14 +229,32 @@ function GenerateTestCasesContent() {
               </p>
             </div>
 
-            {/* KB badge */}
+            {/* KB info card */}
             {kbId && (
-              <div className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-100 text-xs">
-                <svg className="w-3.5 h-3.5 shrink-0" style={{ color: "#0075BE" }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                </svg>
-                <span className="font-semibold" style={{ color: "#0075BE" }}>{kbName}</span>
-                <span className="text-gray-400">· {kbId.slice(0, 8)}</span>
+              <div className="mb-6 bg-white border border-gray-100 rounded-xl px-5 py-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#e8f3fb", color: "#0075BE" }}>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-gray-900 leading-snug">{kbName}</p>
+                    <p className="text-xs text-gray-400 mt-0.5 font-mono">ID: {kbId.slice(0, 8)}</p>
+                  </div>
+                </div>
+                {uploadedFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-50">
+                    {uploadedFiles.map(name => (
+                      <span key={name} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-gray-600 bg-gray-50 border border-gray-100">
+                        <svg className="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -348,19 +382,36 @@ function GenerateTestCasesContent() {
                   </div>
                 </div>
 
+                {/* Stopped banner */}
+                {stopped && (
+                  <div className="rounded-xl border border-amber-100 bg-amber-50 px-5 py-4 flex items-center gap-3">
+                    <svg className="w-4 h-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                    </svg>
+                    <p className="text-xs text-amber-700 font-medium">Generation stopped. Edit your guidelines and generate again.</p>
+                  </div>
+                )}
+
                 {/* Loading state */}
                 {loading && (
-                  <div className="rounded-xl border border-blue-100 bg-blue-50 px-6 py-5 flex items-center gap-4">
-                    <svg className="w-5 h-5 animate-spin shrink-0" style={{ color: "#0075BE" }} fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                    </svg>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: "#0075BE" }}>
-                        Claude is working...
-                      </p>
-                      <p className="text-xs text-blue-400 mt-0.5">{progress}</p>
+                  <div className="rounded-xl border border-blue-100 bg-blue-50 px-6 py-5 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <svg className="w-5 h-5 animate-spin shrink-0" style={{ color: "#0075BE" }} fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      <div>
+                        <p className="text-sm font-semibold" style={{ color: "#0075BE" }}>Claude is working...</p>
+                        <p className="text-xs text-blue-400 mt-0.5">{progress}</p>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleStop}
+                      className="shrink-0 px-4 py-2 rounded-full text-xs font-semibold border border-red-200 text-red-500 hover:bg-red-50 transition-colors"
+                    >
+                      Stop
+                    </button>
                   </div>
                 )}
 
@@ -378,6 +429,8 @@ function GenerateTestCasesContent() {
                       </svg>
                       Generating...
                     </>
+                  ) : stopped ? (
+                    "Generate Again"
                   ) : (
                     "Generate Test Cases with Claude"
                   )}
