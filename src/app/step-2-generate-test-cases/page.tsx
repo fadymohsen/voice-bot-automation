@@ -43,6 +43,7 @@ function GenerateTestCasesContent() {
   const [error, setError] = useState<string | null>(null);
   const [testRunId, setTestRunId] = useState<string | null>(null);
   const [testCases, setTestCases] = useState<TestCase[]>([]);
+  const [downloading, setDownloading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -114,9 +115,26 @@ function GenerateTestCasesContent() {
     abortRef.current?.abort();
   }
 
-  function handleDownload() {
-    if (!testRunId) return;
-    window.open(`${API}/api/pipeline/test-cases/${testRunId}/export`, "_blank");
+  async function handleDownload() {
+    if (!testRunId || downloading) return;
+    setDownloading(true);
+    try {
+      const res = await fetch(`${API}/api/pipeline/test-cases/${testRunId}/export`);
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `test-cases-${testRunId.slice(0, 8)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // silent — user will see nothing happened, can retry
+    } finally {
+      setDownloading(false);
+    }
   }
 
   const inScope = testCases.filter((t) => !t.isOutOfScope);
@@ -305,13 +323,21 @@ function GenerateTestCasesContent() {
                     </button>
                     <button
                       onClick={handleDownload}
-                      className="px-4 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
+                      disabled={downloading}
+                      className="px-4 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5"
                       style={{ backgroundColor: "#0075BE" }}
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                      </svg>
-                      Download Excel
+                      {downloading ? (
+                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                      )}
+                      {downloading ? "Preparing..." : "Download Excel"}
                     </button>
                   </div>
                 </div>
