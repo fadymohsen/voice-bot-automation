@@ -354,23 +354,47 @@ export default function UploadDocs() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
 
-                {/* Test Case Title */}
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                    Test Case Title <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    autoComplete="off"
-                    placeholder="e.g. IST Project Automation Testing Round 01"
-                    value={testCaseTitle}
-                    onChange={e => setTestCaseTitle(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:border-transparent"
-                    style={{ focusRingColor: "#0075BE" } as React.CSSProperties}
-                    onFocus={e => e.currentTarget.style.boxShadow = '0 0 0 2px #0075BE33'}
-                    onBlur={e => e.currentTarget.style.boxShadow = ''}
-                  />
+                {/* Test Case Title + Submit side by side */}
+                <div className="flex items-end gap-3">
+                  <div className="flex-1 min-w-0">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                      Test Case Title <span className="text-red-400">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="off"
+                      placeholder="e.g. IST Project Automation Testing Round 01"
+                      value={testCaseTitle}
+                      onChange={e => setTestCaseTitle(e.target.value)}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:border-transparent"
+                      style={{ focusRingColor: "#0075BE" } as React.CSSProperties}
+                      onFocus={e => e.currentTarget.style.boxShadow = '0 0 0 2px #0075BE33'}
+                      onBlur={e => e.currentTarget.style.boxShadow = ''}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={files.length === 0 || uploading || !testCaseTitle.trim()}
+                    className="shrink-0 px-6 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity disabled:opacity-40 flex items-center gap-2"
+                    style={{ backgroundColor: "#0075BE" }}
+                  >
+                    {uploading ? (
+                      <>
+                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>
+                        Uploading...
+                      </>
+                    ) : !testCaseTitle.trim() ? (
+                      "Enter a title"
+                    ) : files.length === 0 ? (
+                      "Add files"
+                    ) : (
+                      `Upload ${files.length} file${files.length > 1 ? "s" : ""}`
+                    )}
+                  </button>
                 </div>
 
                 {/* Drop zone */}
@@ -436,29 +460,6 @@ export default function UploadDocs() {
                   <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{error}</p>
                 )}
 
-                {/* Submit */}
-                <button
-                  type="submit"
-                  disabled={files.length === 0 || uploading || !testCaseTitle.trim()}
-                  className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
-                  style={{ backgroundColor: "#0075BE" }}
-                >
-                  {uploading ? (
-                    <>
-                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
-                      Uploading...
-                    </>
-                  ) : !testCaseTitle.trim() ? (
-                    "Enter a title to continue"
-                  ) : files.length === 0 ? (
-                    "Add files to continue"
-                  ) : (
-                    `Upload ${files.length} file${files.length > 1 ? "s" : ""}`
-                  )}
-                </button>
               </form>
             )}
           </div>
