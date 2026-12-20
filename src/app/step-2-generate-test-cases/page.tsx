@@ -295,20 +295,6 @@ function GenerateTestCasesContent() {
             {/* Results */}
             {testCases.length > 0 ? (
               <div className="space-y-6">
-                {/* Summary row */}
-                <div className="grid grid-cols-3 gap-4">
-                  {[
-                    { label: "Total", value: testCases.length, color: "#0075BE" },
-                    { label: "In Scope", value: inScope.length, color: "#16a34a" },
-                    { label: "Edge Cases", value: edgeCases.length, color: "#d97706" },
-                  ].map((s) => (
-                    <div key={s.label} className="bg-white rounded-xl border border-gray-100 px-5 py-4 text-center">
-                      <p className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
-                    </div>
-                  ))}
-                </div>
-
                 {/* Action bar */}
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <p className="text-sm text-gray-500">
@@ -342,47 +328,77 @@ function GenerateTestCasesContent() {
                   </div>
                 </div>
 
-                {/* Test cases table */}
-                <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                {/* Excel-style test cases table */}
+                <div className="rounded-xl border border-gray-200 overflow-hidden shadow-sm">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-xs border-collapse" style={{ minWidth: 900 }}>
                       <thead>
-                        <tr className="border-b border-gray-100 bg-gray-50/60">
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-20">TC-ID</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-44">Test Name</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400 w-56">Description</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400">Steps / Question</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold text-gray-400">Expected Result / Answer / Comments</th>
+                        <tr style={{ background: "#0075BE" }}>
+                          {/* row-number gutter */}
+                          <th className="w-8 border-r border-blue-400 px-2 py-2.5 text-center text-[10px] font-semibold text-blue-100 select-none" style={{ background: "#005fa3" }}>#</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white whitespace-nowrap w-20">TC-ID</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white whitespace-nowrap w-40">Test Name</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white w-20 whitespace-nowrap">Type</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white w-52">Description</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white">Steps / Question</th>
+                          <th className="px-3 py-2.5 text-left text-[11px] font-semibold text-white">Expected Result / Answer</th>
                         </tr>
                       </thead>
                       <tbody>
                         {testCases.map((tc, i) => {
                           const tcId = `TC-${String(i + 1).padStart(3, "0")}`;
+                          const isEven = i % 2 === 1;
+                          const rowBg = isEven ? "#f0f7ff" : "#ffffff";
+                          const borderColor = "#d1d5db";
+
+                          const typeBadge = tc.isOutOfScope ? (
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-600">Out of scope</span>
+                          ) : tc.isEdgeCase ? (
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700">Edge case</span>
+                          ) : (
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700">In scope</span>
+                          );
+
                           return (
-                            <tr key={i} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 transition-colors">
-                              <td className="px-4 py-3 align-top">
-                                <span className="font-mono text-xs font-bold" style={{ color: "#0075BE" }}>{tcId}</span>
+                            <tr
+                              key={i}
+                              style={{ background: rowBg }}
+                              className="hover:brightness-[0.97] transition-all"
+                            >
+                              {/* row number */}
+                              <td className="text-center text-[10px] text-gray-400 select-none font-mono px-2 py-2 align-top" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}`, background: "#f9fafb" }}>
+                                {i + 1}
                               </td>
-                              <td className="px-4 py-3 align-top">
-                                <p className="text-xs font-semibold text-gray-800 leading-snug">{tc.testName}</p>
-                                <span className="mt-1 inline-block">
-                                  {tc.isOutOfScope ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-500">Out of scope</span>
-                                  ) : tc.isEdgeCase ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600">Edge case</span>
-                                  ) : (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-600">In scope</span>
-                                  )}
-                                </span>
+                              <td className="px-3 py-2 align-top font-mono font-bold" style={{ color: "#0075BE", borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                                {tcId}
                               </td>
-                              <td className="px-4 py-3 text-xs text-gray-500 align-top leading-relaxed">{tc.description}</td>
-                              <td className="px-4 py-3 text-xs text-gray-700 align-top leading-relaxed">{tc.question}</td>
-                              <td className="px-4 py-3 text-xs text-gray-500 align-top leading-relaxed">{tc.expectedAnswer}</td>
+                              <td className="px-3 py-2 align-top font-semibold text-gray-800 leading-snug" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                                {tc.testName}
+                              </td>
+                              <td className="px-3 py-2 align-top" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                                {typeBadge}
+                              </td>
+                              <td className="px-3 py-2 align-top text-gray-600 leading-relaxed" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                                {tc.description}
+                              </td>
+                              <td className="px-3 py-2 align-top text-gray-800 leading-relaxed" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                                {tc.question}
+                              </td>
+                              <td className="px-3 py-2 align-top text-gray-600 leading-relaxed" style={{ borderBottom: `1px solid ${borderColor}` }}>
+                                {tc.expectedAnswer}
+                              </td>
                             </tr>
                           );
                         })}
                       </tbody>
                     </table>
+                  </div>
+                  {/* Footer row like Excel status bar */}
+                  <div className="flex items-center gap-6 px-4 py-2 bg-gray-50 border-t border-gray-200 text-[10px] text-gray-400">
+                    <span>Total: <strong className="text-gray-600">{testCases.length}</strong></span>
+                    <span>In scope: <strong className="text-green-600">{inScope.length}</strong></span>
+                    <span>Edge cases: <strong className="text-amber-600">{edgeCases.length}</strong></span>
+                    <span>Out of scope: <strong className="text-red-500">{outOfScope.length}</strong></span>
                   </div>
                 </div>
               </div>
