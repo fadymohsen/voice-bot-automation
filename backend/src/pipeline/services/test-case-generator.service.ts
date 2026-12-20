@@ -30,21 +30,15 @@ export class TestCaseGeneratorService {
     throw new Error('No JSON array in response');
   }
 
-  async generate(qaPairs: QaPair[], guidelines?: string): Promise<GeneratedTestCase[]> {
-    this.logger.log(`Generating test cases from ${qaPairs.length} Q&A pairs...`);
-
-    // Cap tightly to avoid token truncation (8 pairs × 2 cases × ~150 tokens = ~2400 tokens output)
-    const MAX_PAIRS = 8;
-    const inScopePairs = qaPairs.filter((p) => !p.isOutOfScope).slice(0, MAX_PAIRS);
-    const outOfScopePairs = qaPairs.filter((p) => p.isOutOfScope).slice(0, 2);
-
-    const guidelinesSection = guidelines?.trim()
-      ? `\n\nADDITIONAL GUIDELINES FROM THE QA TEAM:\n${guidelines.trim()}\n`
-      : '';
-
+  private async generateBatch(
+    inScopePairs: QaPair[],
+    outOfScopePairs: QaPair[],
+    guidelinesSection: string,
+    batchIndex: number,
+  ): Promise<GeneratedTestCase[]> {
     const response = await this.claude.messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 8192,
+      max_tokens: 4096,
       messages: [
         {
           role: 'user',
@@ -76,23 +70,55 @@ Return ONLY a JSON array, no markdown fences, no extra text:
     const text = response.content[0].type === 'text' ? response.content[0].text : '';
 
     if (response.stop_reason === 'max_tokens') {
-      this.logger.warn(`Response was TRUNCATED (hit max_tokens). Trying to salvage partial JSON...`);
-      // Attempt to close the truncated array and parse what we have
+      this.logger.warn(`Batch ${batchIndex} TRUNCATED — salvaging partial JSON...`);
       const truncationFix = text.replace(/,\s*\{[^}]*$/, '').trimEnd();
       const closed = truncationFix.endsWith(']') ? truncationFix : truncationFix + ']';
       try {
         const partial = JSON.parse(closed) as GeneratedTestCase[];
-        this.logger.warn(`Salvaged ${partial.length} test cases from truncated response`);
+        this.logger.warn(`Batch ${batchIndex}: salvaged ${partial.length} test cases`);
         return partial;
-      } catch { /* fall through to normal parsing */ }
+      } catch { /* fall through */ }
     }
 
     try {
       return this.extractJsonArray<GeneratedTestCase>(text);
     } catch (err) {
-      this.logger.error('Failed to parse test case generation response', err);
+      this.logger.error(`Batch ${batchIndex}: failed to parse response`, err);
       this.logger.error(text.slice(0, 500));
       return [];
     }
+  }
+
+  async generate(qaPairs: QaPair[], guidelines?: string): Promise<GeneratedTestCase[]> {
+    this.logger.log(`Generating test cases from ${qaPairs.length} Q&A pairs...`);
+
+    const BATCH_SIZE = 8;
+    const inScopePairs = qaPairs.filter((p) => !p.isOutOfScope);
+    const outOfScopePairs = qaPairs.filter((p) => p.isOutOfScope);
+
+    const guidelinesSection = guidelines?.trim()
+      ? `\n\nADDITIONAL GUIDELINES FROM THE QA TEAM:\n${guidelines.trim()}\n`
+      : '';
+
+    // Split in-scope pairs into batches of BATCH_SIZE
+    const batches: QaPair[][] = [];
+    for (let i = 0; i < inScopePairs.length; i += BATCH_SIZE) {
+      batches.push(inScopePairs.slice(i, i + BATCH_SIZE));
+    }
+
+    this.logger.log(`Processing ${batches.length} batch(es) of up to ${BATCH_SIZE} pairs each`);
+
+    // Send out-of-scope pairs only in the first batch to avoid duplicate out-of-scope test cases
+    const allResults: GeneratedTestCase[] = [];
+    for (let i = 0; i < batches.length; i++) {
+      this.logger.log(`Batch ${i + 1}/${batches.length}: ${batches[i].length} in-scope pairs`);
+      const batchOutOfScope = i === 0 ? outOfScopePairs.slice(0, 3) : [];
+      const results = await this.generateBatch(batches[i], batchOutOfScope, guidelinesSection, i + 1);
+      this.logger.log(`Batch ${i + 1} produced ${results.length} test cases`);
+      allResults.push(...results);
+    }
+
+    this.logger.log(`Total test cases generated: ${allResults.length}`);
+    return allResults;
   }
 }
