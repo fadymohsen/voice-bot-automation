@@ -363,7 +363,7 @@ export default function UploadDocs() {
                     type="text"
                     required
                     autoComplete="off"
-                    placeholder="e.g. INZERV App Agreement — Dec 2026"
+                    placeholder="e.g. IST Project Automation Testing Round 01"
                     value={testCaseTitle}
                     onChange={e => setTestCaseTitle(e.target.value)}
                     className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:border-transparent"
