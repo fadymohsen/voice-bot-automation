@@ -16,12 +16,28 @@ export class KbParserService {
     this.claude = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   }
 
+  private extractJsonArray<T>(raw: string): T[] {
+    // Strip markdown code fences
+    let text = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+
+    // Try direct parse first
+    try { return JSON.parse(text) as T[]; } catch { /* continue */ }
+
+    // Regex: first [ to last ]
+    const match = text.match(/\[[\s\S]*\]/);
+    if (match) {
+      try { return JSON.parse(match[0]) as T[]; } catch { /* continue */ }
+    }
+
+    throw new Error('No JSON array found in response');
+  }
+
   async extractQaPairs(kbText: string): Promise<QaPair[]> {
     this.logger.log('Extracting Q&A pairs from KB text...');
 
     const response = await this.claude.messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 4096,
+      max_tokens: 8192,
       messages: [
         {
           role: 'user',
@@ -45,11 +61,10 @@ Return ONLY the JSON array, no other text.`,
     const text = response.content[0].type === 'text' ? response.content[0].text : '';
 
     try {
-      const jsonMatch = text.match(/\[[\s\S]*\]/);
-      if (!jsonMatch) throw new Error('No JSON array found in response');
-      return JSON.parse(jsonMatch[0]) as QaPair[];
+      return this.extractJsonArray<QaPair>(text);
     } catch (err) {
       this.logger.error('Failed to parse Q&A extraction response', err);
+      this.logger.error(text.slice(0, 500));
       return [];
     }
   }
