@@ -34,6 +34,8 @@ const DEFAULT_GUIDELINES = `- Generate at least 2 variations per question (direc
 - For out-of-scope topics, the expected answer should indicate the bot redirects or declines.
 - Keep questions concise and representative of real user utterances.`;
 
+type Mode = "generate" | "upload";
+
 interface TestCase {
   testName: string;
   description: string;
@@ -52,6 +54,7 @@ function GenerateTestCasesContent() {
   const savedFiles = saved.uploadedFiles ? String(saved.uploadedFiles).split(",").filter(Boolean) : [];
   const uploadedFiles = filesParam ? filesParam.split(",").filter(Boolean) : savedFiles;
 
+  const [mode, setMode] = useState<Mode>("generate");
   const [guidelines, setGuidelines] = useState(DEFAULT_GUIDELINES);
   const [loading, setLoading] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -61,6 +64,11 @@ function GenerateTestCasesContent() {
   const [testCases, setTestCases] = useState<TestCase[]>([]);
   const [downloading, setDownloading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+
+  // Upload mode state
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadDragging, setUploadDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // On mount: if a previous testRunId is saved, reload those test cases automatically
   useEffect(() => {
@@ -166,6 +174,37 @@ function GenerateTestCasesContent() {
     }
   }
 
+  async function handleUpload() {
+    if (!uploadFile || loading) return;
+    setLoading(true);
+    setError(null);
+    setTestCases([]);
+    setTestRunId(null);
+    try {
+      const form = new FormData();
+      form.append("file", uploadFile);
+      form.append("kbName", kbName);
+      const res = await fetch(`${API}/api/pipeline/upload-test-cases`, {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => "Upload failed");
+        let msg = text;
+        try { msg = JSON.parse(text).message ?? text; } catch { /* not JSON */ }
+        throw new Error(msg);
+      }
+      const data = await res.json();
+      setTestRunId(data.testRunId);
+      setTestCases(data.testCases ?? []);
+      savePipeline({ testRunId: data.testRunId, count: String((data.testCases ?? []).length) });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const inScope = testCases.filter((t) => !t.isOutOfScope);
   const outOfScope = testCases.filter((t) => t.isOutOfScope);
   const edgeCases = testCases.filter((t) => t.isEdgeCase);
@@ -268,12 +307,35 @@ function GenerateTestCasesContent() {
             <div className="mb-8">
               <span className="text-xs font-bold" style={{ color: "#0075BE" }}>02</span>
               <h2 className="text-2xl font-bold text-gray-900 mt-1 mb-2">
-                Generate Test Cases
+                Test Cases
               </h2>
               <p className="text-sm text-gray-500">
-                Claude will read your uploaded knowledge base and generate structured test cases.
-                Write guidelines below to shape the output.
+                Generate test cases automatically with Claude, or upload your own file.
               </p>
+
+              {/* Tab switcher */}
+              <div className="mt-5 flex gap-1 p-1 bg-gray-100 rounded-xl w-fit">
+                <button
+                  type="button"
+                  onClick={() => { setMode("generate"); setError(null); }}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold transition-all"
+                  style={mode === "generate"
+                    ? { backgroundColor: "#0075BE", color: "#fff", boxShadow: "0 1px 4px rgba(0,117,190,0.25)" }
+                    : { color: "#6b7280" }}
+                >
+                  Generate with Claude
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode("upload"); setError(null); }}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold transition-all"
+                  style={mode === "upload"
+                    ? { backgroundColor: "#0075BE", color: "#fff", boxShadow: "0 1px 4px rgba(0,117,190,0.25)" }
+                    : { color: "#6b7280" }}
+                >
+                  Upload Test Cases
+                </button>
+              </div>
             </div>
 
             {/* KB info card */}
@@ -331,10 +393,10 @@ function GenerateTestCasesContent() {
                   </p>
                   <div className="flex gap-3 flex-wrap">
                     <button
-                      onClick={() => { setTestCases([]); setTestRunId(null); savePipeline({ testRunId: "", count: "0" }); }}
+                      onClick={() => { setTestCases([]); setTestRunId(null); setUploadFile(null); savePipeline({ testRunId: "", count: "0" }); }}
                       className="px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 transition-colors"
                     >
-                      Regenerate
+                      {mode === "upload" ? "Re-upload" : "Regenerate"}
                     </button>
                     <button
                       onClick={handleDownload}
@@ -440,8 +502,8 @@ function GenerateTestCasesContent() {
                   </div>
                 </div>
               </div>
-            ) : (
-              /* Guidelines form */
+            ) : mode === "generate" ? (
+              /* Generate with Claude form */
               <form onSubmit={handleGenerate} className="space-y-6">
                 <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
                   <div>
@@ -462,7 +524,6 @@ function GenerateTestCasesContent() {
                   </div>
                 </div>
 
-                {/* Stopped banner */}
                 {stopped && (
                   <div className="rounded-xl border border-amber-100 bg-amber-50 px-5 py-4 flex items-center gap-3">
                     <svg className="w-4 h-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -472,7 +533,6 @@ function GenerateTestCasesContent() {
                   </div>
                 )}
 
-                {/* Loading state */}
                 {loading && (
                   <div className="rounded-xl border border-blue-100 bg-blue-50 px-6 py-5 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -516,6 +576,95 @@ function GenerateTestCasesContent() {
                   )}
                 </button>
               </form>
+            ) : (
+              /* Upload Test Cases form */
+              <div className="space-y-6">
+                <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-700 mb-1">Accepted formats</p>
+                    <p className="text-xs text-gray-400 mb-4">
+                      Upload an <strong>.xlsx</strong>, <strong>.csv</strong>, or <strong>.json</strong> file.
+                      Required column: <code className="bg-gray-100 px-1 rounded text-[11px]">question</code>.
+                      Optional: <code className="bg-gray-100 px-1 rounded text-[11px]">testName</code>, <code className="bg-gray-100 px-1 rounded text-[11px]">description</code>, <code className="bg-gray-100 px-1 rounded text-[11px]">expectedAnswer</code>, <code className="bg-gray-100 px-1 rounded text-[11px]">type</code> (In scope / Edge case / Out of scope).
+                    </p>
+
+                    {/* Drop zone */}
+                    <div
+                      onDragOver={(e) => { e.preventDefault(); setUploadDragging(true); }}
+                      onDragLeave={() => setUploadDragging(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setUploadDragging(false);
+                        const f = e.dataTransfer.files[0];
+                        if (f) setUploadFile(f);
+                      }}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="cursor-pointer border-2 border-dashed rounded-xl px-6 py-10 flex flex-col items-center gap-3 transition-colors"
+                      style={{ borderColor: uploadDragging ? "#0075BE" : "#d1d5db", background: uploadDragging ? "#e8f3fb" : "#fafafa" }}
+                    >
+                      <svg className="w-8 h-8" style={{ color: uploadDragging ? "#0075BE" : "#9ca3af" }} fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                      </svg>
+                      {uploadFile ? (
+                        <div className="text-center">
+                          <p className="text-sm font-semibold text-gray-800">{uploadFile.name}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{(uploadFile.size / 1024).toFixed(1)} KB · click to change</p>
+                        </div>
+                      ) : (
+                        <div className="text-center">
+                          <p className="text-sm font-semibold text-gray-600">Drop file here or click to browse</p>
+                          <p className="text-xs text-gray-400 mt-0.5">.xlsx · .csv · .json — max 10 MB</p>
+                        </div>
+                      )}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".xlsx,.xls,.csv,.json"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) setUploadFile(f);
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {loading && (
+                  <div className="rounded-xl border border-blue-100 bg-blue-50 px-6 py-5 flex items-center gap-4">
+                    <svg className="w-5 h-5 animate-spin shrink-0" style={{ color: "#0075BE" }} fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                    <p className="text-sm font-semibold" style={{ color: "#0075BE" }}>Uploading and parsing file...</p>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleUpload}
+                  disabled={!uploadFile || loading}
+                  className="w-full py-3 rounded-full text-sm font-semibold text-white transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
+                  style={{ backgroundColor: "#0075BE" }}
+                >
+                  {loading ? (
+                    <>
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                      </svg>
+                      Upload Test Cases
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </div>
         </div>

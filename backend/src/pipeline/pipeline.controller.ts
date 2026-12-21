@@ -9,7 +9,11 @@ import {
   ParseUUIDPipe,
   HttpCode,
   BadRequestException,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { Response } from 'express';
 import { PipelineService } from './pipeline.service';
 import { StartPipelineDto } from './dto/start-pipeline.dto';
@@ -48,6 +52,21 @@ export class PipelineController {
   @Post('generate-test-cases')
   async generateTestCases(@Body() dto: GenerateTestCasesDto) {
     return this.service.generateTestCasesForKb(dto.kbId, dto.guidelines);
+  }
+
+  /**
+   * Import test cases from an uploaded XLSX / CSV / JSON file.
+   * Public — called from the Step 2 "Upload Test Cases" tab.
+   */
+  @Public()
+  @Post('upload-test-cases')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } }))
+  async uploadTestCases(
+    @UploadedFile() file: Express.Multer.File,
+    @Body('kbName') kbName?: string,
+  ) {
+    if (!file) throw new BadRequestException('No file provided');
+    return this.service.uploadTestCasesFromFile(file.buffer, file.originalname, kbName);
   }
 
   /**

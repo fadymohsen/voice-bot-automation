@@ -81,6 +81,90 @@ export class PipelineService {
     return { testRunId: testRun.id, testCases: generatedCases };
   }
 
+  // ── Step 2 (alt): Import test cases from uploaded file ───────────────────
+
+  async uploadTestCasesFromFile(
+    fileBuffer: Buffer,
+    originalName: string,
+    kbName?: string,
+  ): Promise<{ testRunId: string; testCases: GeneratedTestCase[] }> {
+    const ext = originalName.split('.').pop()?.toLowerCase() ?? '';
+    let rows: Record<string, string>[] = [];
+
+    if (ext === 'json') {
+      const parsed: unknown = JSON.parse(fileBuffer.toString('utf-8'));
+      rows = Array.isArray(parsed) ? parsed as Record<string, string>[] : [];
+    } else if (ext === 'csv') {
+      const wb = XLSX.read(fileBuffer, { type: 'buffer' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+    } else if (ext === 'xlsx' || ext === 'xls') {
+      const wb = XLSX.read(fileBuffer, { type: 'buffer' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+    } else {
+      throw new BadRequestException('Unsupported file type. Upload .xlsx, .csv, or .json');
+    }
+
+    if (!rows.length) throw new BadRequestException('File contains no rows');
+
+    // Normalize headers — accept multiple aliases
+    const pick = (row: Record<string, string>, ...keys: string[]): string => {
+      for (const k of keys) {
+        const v = row[k] ?? row[k.toLowerCase()] ?? row[k.toUpperCase()];
+        if (v !== undefined && v !== null) return String(v).trim();
+      }
+      return '';
+    };
+
+    const bool = (v: string) => {
+      const s = v.toLowerCase();
+      return s === 'true' || s === 'yes' || s === '1' || s === 'x';
+    };
+
+    const cases: GeneratedTestCase[] = rows
+      .map(r => {
+        const question = pick(r, 'question', 'Question', 'Steps / Question', 'steps', 'utterance');
+        if (!question) return null;
+        const typeStr = pick(r, 'type', 'Type').toLowerCase();
+        return {
+          testName:      pick(r, 'testName', 'Test Name', 'name', 'Title', 'TC-ID') || question.slice(0, 40),
+          description:   pick(r, 'description', 'Description') || '',
+          question,
+          expectedAnswer: pick(r, 'expectedAnswer', 'Expected Answer', 'Expected Result / Answer', 'expected', 'Expected') || '',
+          isEdgeCase:    bool(pick(r, 'isEdgeCase', 'Is Edge Case', 'edge')) || typeStr.includes('edge'),
+          isOutOfScope:  bool(pick(r, 'isOutOfScope', 'Is Out Of Scope', 'outofscope')) || typeStr.includes('out'),
+        } satisfies GeneratedTestCase;
+      })
+      .filter((c): c is GeneratedTestCase => c !== null);
+
+    if (!cases.length) throw new BadRequestException('No valid test cases found. Make sure the file has a "question" column.');
+
+    const testRun = await this.testRunsService.create({
+      knowledgeBaseId: 'uploaded',
+      knowledgeBaseName: kbName || originalName.replace(/\.[^.]+$/, ''),
+    });
+
+    await this.testCaseRepo.save(
+      cases.map(c =>
+        this.testCaseRepo.create({
+          testRunId: testRun.id,
+          testName: c.testName,
+          description: c.description,
+          question: c.question,
+          expectedAnswer: c.expectedAnswer,
+          isEdgeCase: c.isEdgeCase,
+          isOutOfScope: c.isOutOfScope,
+        }),
+      ),
+    );
+
+    await this.testRunsService.update(testRun.id, { totalCases: cases.length });
+    this.logger.log(`Imported ${cases.length} test cases from ${originalName} → run ${testRun.id}`);
+
+    return { testRunId: testRun.id, testCases: cases };
+  }
+
   // ── Export test cases as Excel ────────────────────────────────────────────
 
   async exportTestCasesToExcel(testRunId: string): Promise<Buffer> {
