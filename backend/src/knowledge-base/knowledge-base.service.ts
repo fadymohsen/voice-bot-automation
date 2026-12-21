@@ -1,15 +1,28 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as fs from 'fs';
 import { KnowledgeBase, KBStatus } from './entities/knowledge-base.entity';
 import { CreateKnowledgeBaseDto } from './dto/create-knowledge-base.dto';
 
 @Injectable()
 export class KnowledgeBaseService {
+  private readonly logger = new Logger(KnowledgeBaseService.name);
+
   constructor(
     @InjectRepository(KnowledgeBase)
     private readonly repo: Repository<KnowledgeBase>,
   ) {}
+
+  private readFileContent(filePath: string, originalName: string): string {
+    try {
+      if (!fs.existsSync(filePath)) return '';
+      return fs.readFileSync(filePath, 'utf-8');
+    } catch (err) {
+      this.logger.warn(`Could not read file content for ${originalName}: ${err}`);
+      return '';
+    }
+  }
 
   async createFromUpload(
     name: string,
@@ -25,6 +38,7 @@ export class KnowledgeBaseService {
         size: f.size,
         type: f.mimetype,
         path: f.path,
+        content: this.readFileContent(f.path, f.originalname),
       })),
       uploadDir: process.env.UPLOAD_DIR ?? './uploads',
       uploadedById: uploader?.id ?? null,

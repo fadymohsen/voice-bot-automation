@@ -76,10 +76,15 @@ export class FileReaderService {
   }
 
   async extractTextFromFiles(
-    files: { path?: string; name: string; type?: string }[],
+    files: { path?: string; name: string; type?: string; content?: string }[],
   ): Promise<string> {
     const parts: string[] = [];
     for (const file of files) {
+      // Prefer stored content (survives redeployments); fall back to reading from disk
+      if (file.content?.trim()) {
+        parts.push(`=== ${file.name} ===\n${file.content.trim()}`);
+        continue;
+      }
       if (!file.path) continue;
       try {
         const text = await this.extractText(file.path, file.name);
