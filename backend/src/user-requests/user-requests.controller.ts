@@ -20,7 +20,7 @@ export class UserRequestsController {
   @Post()
   create(
     @Body()
-    body: { firstName: string; lastName: string; email: string; role: string },
+    body: { firstName: string; lastName: string; email: string; role: string; notes?: string },
   ) {
     return this.service.create(body);
   }

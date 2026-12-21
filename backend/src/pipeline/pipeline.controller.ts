@@ -51,6 +51,22 @@ export class PipelineController {
   }
 
   /**
+   * Download scored results (transcript + score + reason) as Excel.
+   */
+  @Public()
+  @Get('test-cases/:testRunId/scored-export')
+  async exportScoredReport(
+    @Param('testRunId', ParseUUIDPipe) testRunId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.service.exportScoredReport(testRunId);
+    (res as unknown as import('express').Response)
+      .set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .set('Content-Disposition', `attachment; filename="scored-report-${testRunId.slice(0, 8)}.xlsx"`)
+      .send(buffer);
+  }
+
+  /**
    * Returns the status of a run (for polling from Step 3).
    */
   @Public()

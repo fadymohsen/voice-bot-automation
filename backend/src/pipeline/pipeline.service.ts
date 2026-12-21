@@ -248,6 +248,43 @@ export class PipelineService {
     }
   }
 
+  // ── Scored report export ─────────────────────────────────────────────────
+
+  async exportScoredReport(testRunId: string): Promise<Buffer> {
+    const testCases = await this.testCaseRepo.find({
+      where: { testRunId },
+      order: { createdAt: 'ASC' },
+    });
+
+    const rows: (string | number)[][] = [
+      ['TC-ID', 'Test Name', 'Type', 'Steps / Question', 'Expected Answer', 'Actual Bot Response', 'Score', 'Score Reason', 'Kore Session ID'],
+      ...testCases.map((tc, i) => {
+        const tcId = `TC-${String(i + 1).padStart(3, '0')}`;
+        const type = tc.isOutOfScope ? 'Out of Scope' : tc.isEdgeCase ? 'Edge Case' : 'In Scope';
+        return [
+          tcId,
+          tc.testName ?? '',
+          type,
+          tc.question,
+          tc.expectedAnswer,
+          tc.actualTranscript ?? '',
+          tc.score ?? 'pending',
+          tc.scoreReason ?? '',
+          tc.koreSessionId ?? '',
+        ];
+      }),
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 8 }, { wch: 32 }, { wch: 12 }, { wch: 45 },
+      { wch: 45 }, { wch: 55 }, { wch: 10 }, { wch: 50 }, { wch: 30 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, 'Scored Results');
+    return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  }
+
   // ── Kore XO integration ──────────────────────────────────────────────────
 
   /** Convert a test run's cases to a voice_scenarios.json for run_voice.mjs */

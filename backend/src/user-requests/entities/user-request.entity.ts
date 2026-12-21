@@ -19,6 +19,9 @@ export class UserRequest {
   @Column()
   role: string;
 
+  @Column({ nullable: true, type: 'text' })
+  notes: string;
+
   @Column({ default: 'pending' })
   status: UserRequestStatus;
 
