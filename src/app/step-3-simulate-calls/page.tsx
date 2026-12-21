@@ -400,6 +400,34 @@ function SimulateCallsContent() {
         </div>
       </div>
 
+      {/* Step navigation */}
+      <div className="bg-white border-t border-gray-100 px-6 py-4">
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <a
+            href="/step-2-generate-test-cases"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 19.5-7.5-7.5 7.5-7.5" />
+            </svg>
+            Test Cases
+          </a>
+          <a
+            href={isDone
+              ? `/step-4-score-transcripts?testRunId=${testRunId}&kbName=${encodeURIComponent(kbName)}`
+              : "#"}
+            aria-disabled={!isDone}
+            className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity ${isDone ? "hover:opacity-90" : "opacity-40 pointer-events-none cursor-not-allowed"}`}
+            style={{ backgroundColor: "#0075BE" }}
+          >
+            Score Transcripts
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
       <footer className="py-6 px-6 text-center text-xs text-gray-300 border-t border-gray-100">
         IST Networks — a Teleperformance Company
       </footer>
