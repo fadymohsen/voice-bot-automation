@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import twilio from 'twilio';
+import Anthropic from '@anthropic-ai/sdk';
 
 export interface CallResult {
   callSid: string;
@@ -13,9 +14,11 @@ export interface CallResult {
 export class CallSimulatorService {
   private readonly logger = new Logger(CallSimulatorService.name);
   private readonly twilioClient: ReturnType<typeof twilio> | null;
+  private readonly claude: Anthropic;
   private readonly isMock: boolean;
 
   constructor() {
+    this.claude = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     this.isMock = !accountSid || !authToken;
@@ -105,6 +108,33 @@ export class CallSimulatorService {
       audioUrl,
       mock: false,
     };
+  }
+
+  /** Simulate a bot response using Claude given the question and KB context. */
+  async simulateWithClaude(
+    question: string,
+    kbContext: string,
+    isOutOfScope: boolean,
+  ): Promise<string> {
+    const systemPrompt = isOutOfScope
+      ? `You are a voice IVR bot. The caller is asking about something outside your knowledge base.
+Politely decline and tell them you can only help with topics covered in your knowledge base.
+Keep your response concise — 1-2 sentences, as a voice bot would speak.`
+      : `You are a voice IVR bot answering caller questions based strictly on your knowledge base.
+Answer only from the information below. Be concise and natural — speak as a voice bot would, 1-3 sentences max.
+Do not add information not in the knowledge base.
+
+KNOWLEDGE BASE:
+${kbContext}`;
+
+    const response = await this.claude.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 300,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: question }],
+    });
+
+    return response.content[0].type === 'text' ? response.content[0].text.trim() : '';
   }
 
   buildTwiml(question: string): string {

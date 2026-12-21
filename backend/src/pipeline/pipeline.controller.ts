@@ -51,6 +51,20 @@ export class PipelineController {
   }
 
   /**
+   * Run all test cases through Claude acting as the bot — no Kore needed.
+   * Returns 202 immediately; poll GET /api/pipeline/run-status/:id for completion.
+   */
+  @Public()
+  @Post('simulate-claude/:testRunId')
+  @HttpCode(202)
+  simulateClaude(@Param('testRunId', ParseUUIDPipe) testRunId: string) {
+    this.service
+      .runClaudeSimulation(testRunId)
+      .catch(err => console.error('Claude simulation error', err));
+    return { message: 'Claude simulation started', testRunId };
+  }
+
+  /**
    * Download scored results (transcript + score + reason) as Excel.
    */
   @Public()

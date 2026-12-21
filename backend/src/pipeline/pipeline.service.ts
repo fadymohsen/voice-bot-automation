@@ -248,6 +248,91 @@ export class PipelineService {
     }
   }
 
+  // ── Claude simulation (no Kore needed) ───────────────────────────────────
+
+  /** Run all test cases through Claude acting as the bot, then score and finalise. */
+  async runClaudeSimulation(testRunId: string): Promise<void> {
+    this.logger.log(`[Claude simulation] Starting for run ${testRunId}`);
+    await this.testRunsService.update(testRunId, { status: TestRunStatus.RUNNING });
+
+    try {
+      const testCases = await this.testCaseRepo.find({
+        where: { testRunId },
+        order: { createdAt: 'ASC' },
+      });
+
+      if (!testCases.length) {
+        this.logger.warn(`No test cases found for run ${testRunId}`);
+        await this.testRunsService.update(testRunId, { status: TestRunStatus.FAILED });
+        return;
+      }
+
+      // Build KB context from all in-scope expected answers
+      const kbContext = testCases
+        .filter(tc => !tc.isOutOfScope)
+        .map(tc => `Q: ${tc.question}\nA: ${tc.expectedAnswer}`)
+        .join('\n\n');
+
+      this.logger.log(`Built KB context from ${testCases.length} test cases`);
+
+      let passed = 0;
+      let failed = 0;
+      let totalDuration = 0;
+      const BATCH = 5;
+
+      for (let i = 0; i < testCases.length; i += BATCH) {
+        const batch = testCases.slice(i, i + BATCH);
+        await Promise.all(batch.map(async (tc) => {
+          const t0 = Date.now();
+          try {
+            const transcript = await this.callSimulator.simulateWithClaude(
+              tc.question,
+              kbContext,
+              tc.isOutOfScope,
+            );
+            const durationSeconds = Math.round((Date.now() - t0) / 1000);
+            tc.actualTranscript = transcript;
+            tc.callDurationSeconds = durationSeconds;
+            tc.callSid = `CLAUDE_${Date.now()}`;
+
+            const result = await this.scorer.score(
+              tc.question,
+              tc.expectedAnswer,
+              transcript,
+              tc.isOutOfScope,
+            );
+            tc.score = result.score;
+            tc.scoreReason = result.reason;
+            await this.testCaseRepo.save(tc);
+
+            if (result.score === TestCaseScore.CORRECT) passed++;
+            else failed++;
+            totalDuration += durationSeconds;
+          } catch (err) {
+            this.logger.error(`Simulation failed for test case ${tc.id}`, err);
+            failed++;
+          }
+        }));
+        this.logger.log(`[Claude simulation] Batch ${Math.ceil((i + BATCH) / BATCH)} done — ${Math.min(i + BATCH, testCases.length)}/${testCases.length} cases`);
+      }
+
+      const finalStatus = failed === 0 ? TestRunStatus.PASSED : TestRunStatus.FAILED;
+      await this.testRunsService.update(testRunId, {
+        status: finalStatus,
+        passedCases: passed,
+        failedCases: failed,
+        totalCases: testCases.length,
+        avgCallDurationSeconds: testCases.length > 0 ? totalDuration / testCases.length : 0,
+      });
+
+      await this.reportsService.generateForRun(testRunId);
+      this.logger.log(`[Claude simulation] Complete — ${passed} passed, ${failed} failed`);
+    } catch (err) {
+      this.logger.error(`[Claude simulation] Crashed for run ${testRunId}`, err);
+      await this.testRunsService.update(testRunId, { status: TestRunStatus.FAILED });
+    }
+  }
+
   // ── Scored report export ─────────────────────────────────────────────────
 
   async exportScoredReport(testRunId: string): Promise<Buffer> {
