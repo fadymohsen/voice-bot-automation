@@ -14,6 +14,20 @@ const STEPS = [
 
 const ACTIVE = "02";
 const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
+const PIPELINE_KEY = "pipeline_session";
+
+function loadPipeline() {
+  if (typeof window === "undefined") return {} as Record<string, string>;
+  try { return JSON.parse(localStorage.getItem(PIPELINE_KEY) ?? "{}") as Record<string, string>; } catch { return {}; }
+}
+
+function savePipeline(patch: Record<string, unknown>) {
+  if (typeof window === "undefined") return;
+  try {
+    const cur = JSON.parse(localStorage.getItem(PIPELINE_KEY) ?? "{}");
+    localStorage.setItem(PIPELINE_KEY, JSON.stringify({ ...cur, ...patch }));
+  } catch { /* ignore */ }
+}
 
 const DEFAULT_GUIDELINES = `- Generate at least 2 variations per question (direct and rephrased).
 - Include edge cases for ambiguous or multi-part questions.
@@ -31,10 +45,12 @@ interface TestCase {
 
 function GenerateTestCasesContent() {
   const params = useSearchParams();
-  const kbId = params.get("kbId") ?? "";
-  const kbName = params.get("kbName") ?? "Knowledge Base";
+  const saved = typeof window !== "undefined" ? loadPipeline() : {};
+  const kbId   = params.get("kbId")   ?? saved.kbId   ?? "";
+  const kbName = params.get("kbName") ?? saved.kbName ?? "Knowledge Base";
   const filesParam = params.get("files") ?? "";
-  const uploadedFiles = filesParam ? filesParam.split(",").filter(Boolean) : [];
+  const savedFiles = saved.uploadedFiles ? String(saved.uploadedFiles).split(",").filter(Boolean) : [];
+  const uploadedFiles = filesParam ? filesParam.split(",").filter(Boolean) : savedFiles;
 
   const [guidelines, setGuidelines] = useState(DEFAULT_GUIDELINES);
   const [loading, setLoading] = useState(false);
@@ -45,6 +61,18 @@ function GenerateTestCasesContent() {
   const [testCases, setTestCases] = useState<TestCase[]>([]);
   const [downloading, setDownloading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+
+  // On mount: if a previous testRunId is saved, reload those test cases automatically
+  useEffect(() => {
+    const prevRunId = params.get("testRunId") ?? saved.testRunId ?? "";
+    if (!prevRunId) return;
+    setTestRunId(prevRunId);
+    fetch(`${API}/api/pipeline/test-cases/${prevRunId}`)
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then((data: TestCase[]) => { if (data.length > 0) setTestCases(data); })
+      .catch(() => { /* silent — user can regenerate */ });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!kbId) setError("No knowledge base selected. Please go back to Step 1.");
@@ -97,6 +125,7 @@ function GenerateTestCasesContent() {
       const data = await res.json();
       setTestRunId(data.testRunId);
       setTestCases(data.testCases ?? []);
+      savePipeline({ testRunId: data.testRunId, count: String((data.testCases ?? []).length) });
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         setStopped(true);
@@ -302,7 +331,7 @@ function GenerateTestCasesContent() {
                   </p>
                   <div className="flex gap-3 flex-wrap">
                     <button
-                      onClick={() => { setTestCases([]); setTestRunId(null); }}
+                      onClick={() => { setTestCases([]); setTestRunId(null); savePipeline({ testRunId: "", count: "0" }); }}
                       className="px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 transition-colors"
                     >
                       Regenerate

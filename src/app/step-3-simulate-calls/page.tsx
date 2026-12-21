@@ -14,6 +14,20 @@ const STEPS = [
 
 const ACTIVE = "03";
 const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
+const PIPELINE_KEY = "pipeline_session";
+
+function loadPipeline() {
+  if (typeof window === "undefined") return {} as Record<string, string>;
+  try { return JSON.parse(localStorage.getItem(PIPELINE_KEY) ?? "{}") as Record<string, string>; } catch { return {}; }
+}
+
+function savePipeline(patch: Record<string, unknown>) {
+  if (typeof window === "undefined") return;
+  try {
+    const cur = JSON.parse(localStorage.getItem(PIPELINE_KEY) ?? "{}");
+    localStorage.setItem(PIPELINE_KEY, JSON.stringify({ ...cur, ...patch }));
+  } catch { /* ignore */ }
+}
 
 const VOICES = [
   { label: "Arabic — Female (Fatima)", value: "ar-AE-FatimaNeural" },
@@ -36,9 +50,10 @@ interface StatusData {
 
 function SimulateCallsContent() {
   const params = useSearchParams();
-  const testRunId   = params.get("testRunId") ?? "";
-  const kbName      = params.get("kbName") ?? "Knowledge Base";
-  const count       = parseInt(params.get("count") ?? "0", 10);
+  const saved = typeof window !== "undefined" ? loadPipeline() : {};
+  const testRunId = params.get("testRunId") ?? saved.testRunId ?? "";
+  const kbName    = params.get("kbName")   ?? saved.kbName    ?? "Knowledge Base";
+  const count     = parseInt(params.get("count") ?? saved.count ?? "0", 10);
 
   const [voice, setVoice]           = useState("ar-AE-FatimaNeural");
   const [flow, setFlow]             = useState("");
@@ -62,6 +77,11 @@ function SimulateCallsContent() {
         if (data.status === "passed" || data.status === "failed") {
           if (pollRef.current) clearInterval(pollRef.current);
           setSimulating(false);
+          savePipeline({
+            passRate: String(data.passRate ?? ""),
+            passed: String(data.passedCases),
+            total: String(data.totalCases),
+          });
         }
       } catch { /* ignore */ }
     }

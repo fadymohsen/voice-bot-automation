@@ -17,10 +17,19 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production
 type UploadedFile = { name: string; size: number; ext: string };
 
 const SESSION_KEY = "step1_state";
+const PIPELINE_KEY = "pipeline_session";
 
 function loadSession() {
   if (typeof window === "undefined") return null;
-  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? "null"); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null"); } catch { return null; }
+}
+
+function savePipeline(patch: Record<string, unknown>) {
+  if (typeof window === "undefined") return;
+  try {
+    const cur = JSON.parse(localStorage.getItem(PIPELINE_KEY) ?? "{}");
+    localStorage.setItem(PIPELINE_KEY, JSON.stringify({ ...cur, ...patch }));
+  } catch { /* ignore */ }
 }
 
 export default function UploadDocs() {
@@ -43,7 +52,7 @@ export default function UploadDocs() {
   function saveSession(patch: Record<string, unknown>) {
     try {
       const current = loadSession() ?? {};
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...current, ...patch }));
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ ...current, ...patch }));
     } catch { /* ignore */ }
   }
 
@@ -96,6 +105,7 @@ export default function UploadDocs() {
       setUploadedFiles(uploadedFilesList);
       setFiles([]);
       saveSession({ uploaded: uploadedObj, kbName: title, uploadedFiles: uploadedFilesList, testCaseTitle: title });
+      savePipeline({ kbId: data.id, kbName: title, uploadedFiles: uploadedFilesList.map(f => f.name) });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed. Please try again.");
     } finally {
@@ -125,7 +135,7 @@ export default function UploadDocs() {
     setFiles([]);
     setError(null);
     setAddingMore(false);
-    try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+    try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(PIPELINE_KEY); } catch { /* ignore */ }
   }
 
   return (

@@ -14,6 +14,12 @@ const STEPS = [
 
 const ACTIVE = "04";
 const API = process.env.NEXT_PUBLIC_API_URL ?? "https://voice-bot-api-production.up.railway.app";
+const PIPELINE_KEY = "pipeline_session";
+
+function loadPipeline() {
+  if (typeof window === "undefined") return {} as Record<string, string>;
+  try { return JSON.parse(localStorage.getItem(PIPELINE_KEY) ?? "{}") as Record<string, string>; } catch { return {}; }
+}
 
 type Score = "correct" | "partial" | "wrong" | "pending";
 type Filter = "all" | Score;
@@ -42,8 +48,9 @@ const SCORE_CONFIG: Record<Score, { label: string; bg: string; text: string; bor
 
 function ScoreTranscriptsContent() {
   const params = useSearchParams();
-  const testRunId = params.get("testRunId") ?? "";
-  const kbName = params.get("kbName") ?? "Knowledge Base";
+  const saved = typeof window !== "undefined" ? loadPipeline() : {};
+  const testRunId = params.get("testRunId") ?? saved.testRunId ?? "";
+  const kbName    = params.get("kbName")   ?? saved.kbName    ?? "Knowledge Base";
 
   const [testCases, setTestCases] = useState<TestCase[]>([]);
   const [loading, setLoading] = useState(true);
