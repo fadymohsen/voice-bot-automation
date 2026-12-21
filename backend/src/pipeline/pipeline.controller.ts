@@ -8,6 +8,7 @@ import {
   Res,
   ParseUUIDPipe,
   HttpCode,
+  BadRequestException,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { PipelineService } from './pipeline.service';
@@ -78,6 +79,40 @@ export class PipelineController {
       `attachment; filename="test-cases-${testRunId.slice(0, 8)}.xlsx"`,
     );
     res.send(buffer);
+  }
+
+  /**
+   * Returns a voice_scenarios.json for the kore-xo-testing runner.
+   * ?voice= overrides the default TTS voice (default: ar-AE-FatimaNeural).
+   */
+  @Public()
+  @Get('kore-scenarios/:testRunId')
+  async koreScenarios(
+    @Param('testRunId', ParseUUIDPipe) testRunId: string,
+    @Query('voice') voice: string,
+    @Res() res: Response,
+  ) {
+    const scenarios = await this.service.getKoreScenarios(testRunId, voice);
+    (res as unknown as import('express').Response)
+      .set('Content-Type', 'application/json')
+      .set('Content-Disposition', `attachment; filename="kore-scenarios-${testRunId.slice(0, 8)}.json"`)
+      .send(JSON.stringify(scenarios, null, 2));
+  }
+
+  /**
+   * Receives call results from the local kore runner, scores them, and finalises the run.
+   * Body: { results: [{ testCaseId, connected, botMessages, koreSessionId?, durationSeconds }] }
+   */
+  @Public()
+  @Post('kore-results/:testRunId')
+  async koreResults(
+    @Param('testRunId', ParseUUIDPipe) testRunId: string,
+    @Body() body: { results: { testCaseId: string; connected: boolean; botMessages: string[]; koreSessionId?: string; durationSeconds: number }[] },
+  ) {
+    if (!Array.isArray(body?.results) || body.results.length === 0) {
+      throw new BadRequestException('results array is required');
+    }
+    return this.service.submitKoreResults(testRunId, body.results);
   }
 
   /**

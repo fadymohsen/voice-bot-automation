@@ -57,6 +57,9 @@ export class TestCase {
   @Column({ nullable: true })
   audioUrl: string;
 
+  @Column({ nullable: true })
+  koreSessionId: string;
+
   @Column({ default: false })
   isEdgeCase: boolean;
 

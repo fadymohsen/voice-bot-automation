@@ -248,6 +248,91 @@ export class PipelineService {
     }
   }
 
+  // ── Kore XO integration ──────────────────────────────────────────────────
+
+  /** Convert a test run's cases to a voice_scenarios.json for run_voice.mjs */
+  async getKoreScenarios(testRunId: string, voice = 'ar-AE-FatimaNeural'): Promise<object> {
+    const testCases = await this.testCaseRepo.find({
+      where: { testRunId },
+      order: { createdAt: 'ASC' },
+    });
+
+    if (!testCases.length) {
+      throw new BadRequestException(`No test cases found for run ${testRunId}`);
+    }
+
+    return {
+      voices: { DEFAULT: voice },
+      scenarios: testCases.map((tc, i) => ({
+        id: `TC-${String(i + 1).padStart(3, '0')}`,
+        testCaseId: tc.id,
+        title: tc.testName ?? tc.question.slice(0, 60),
+        voice: 'DEFAULT',
+        turns: [{ say: tc.question }],
+        expect: { hears: [] },
+      })),
+    };
+  }
+
+  /** Accept call results from the local kore runner, score each, then finalize the run */
+  async submitKoreResults(
+    testRunId: string,
+    results: {
+      testCaseId: string;
+      connected: boolean;
+      botMessages: string[];
+      koreSessionId?: string;
+      durationSeconds: number;
+    }[],
+  ): Promise<{ scored: number; passed: number; failed: number }> {
+    let passed = 0;
+    let failed = 0;
+    let totalDuration = 0;
+
+    for (const r of results) {
+      const tc = await this.testCaseRepo.findOneBy({ id: r.testCaseId });
+      if (!tc) continue;
+
+      const transcript = r.connected
+        ? r.botMessages.join(' ')
+        : '[call did not connect]';
+
+      tc.actualTranscript = transcript;
+      tc.callDurationSeconds = r.durationSeconds;
+      if (r.koreSessionId) tc.koreSessionId = r.koreSessionId;
+
+      const result = await this.scorer.score(
+        tc.question,
+        tc.expectedAnswer,
+        transcript,
+        tc.isOutOfScope,
+      );
+      tc.score = result.score;
+      tc.scoreReason = result.reason;
+
+      await this.testCaseRepo.save(tc);
+
+      if (result.score === TestCaseScore.CORRECT) passed++;
+      else failed++;
+      totalDuration += r.durationSeconds;
+    }
+
+    const totalCases = results.length;
+    const finalStatus = failed === 0 ? TestRunStatus.PASSED : TestRunStatus.FAILED;
+
+    await this.testRunsService.update(testRunId, {
+      status: finalStatus,
+      passedCases: passed,
+      failedCases: failed,
+      totalCases,
+      avgCallDurationSeconds: totalCases > 0 ? totalDuration / totalCases : 0,
+    });
+
+    await this.reportsService.generateForRun(testRunId);
+
+    return { scored: totalCases, passed, failed };
+  }
+
   getTestCasesForRun(testRunId: string): Promise<TestCase[]> {
     return this.testCaseRepo.find({
       where: { testRunId },
