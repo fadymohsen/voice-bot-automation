@@ -333,6 +333,18 @@ export class PipelineService {
     return { scored: totalCases, passed, failed };
   }
 
+  async getRunStatus(testRunId: string) {
+    const run = await this.testRunsService.findOne(testRunId);
+    return {
+      status: run.status,
+      totalCases: run.totalCases,
+      passedCases: run.passedCases,
+      failedCases: run.failedCases,
+      passRate: run.passRate,
+      avgCallDurationSeconds: run.avgCallDurationSeconds,
+    };
+  }
+
   getTestCasesForRun(testRunId: string): Promise<TestCase[]> {
     return this.testCaseRepo.find({
       where: { testRunId },

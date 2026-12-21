@@ -51,6 +51,15 @@ export class PipelineController {
   }
 
   /**
+   * Returns the status of a run (for polling from Step 3).
+   */
+  @Public()
+  @Get('run-status/:testRunId')
+  runStatus(@Param('testRunId', ParseUUIDPipe) testRunId: string) {
+    return this.service.getRunStatus(testRunId);
+  }
+
+  /**
    * Returns all test cases for a given run (for the report view).
    */
   @Public()

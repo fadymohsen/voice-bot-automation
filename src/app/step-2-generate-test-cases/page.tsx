@@ -300,7 +300,7 @@ function GenerateTestCasesContent() {
                   <p className="text-sm text-gray-500">
                     {testCases.length} test cases generated · run ID: <span className="font-mono text-gray-700">{testRunId?.slice(0, 8)}</span>
                   </p>
-                  <div className="flex gap-3">
+                  <div className="flex gap-3 flex-wrap">
                     <button
                       onClick={() => { setTestCases([]); setTestRunId(null); }}
                       className="px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 transition-colors"
@@ -310,8 +310,7 @@ function GenerateTestCasesContent() {
                     <button
                       onClick={handleDownload}
                       disabled={downloading}
-                      className="px-4 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5"
-                      style={{ backgroundColor: "#0075BE" }}
+                      className="px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-700 hover:border-gray-300 transition-opacity disabled:opacity-60 flex items-center gap-1.5"
                     >
                       {downloading ? (
                         <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -325,6 +324,16 @@ function GenerateTestCasesContent() {
                       )}
                       {downloading ? "Preparing..." : "Download Excel"}
                     </button>
+                    <a
+                      href={`/step-3-simulate-calls?testRunId=${testRunId}&kbName=${encodeURIComponent(kbName)}&count=${testCases.length}`}
+                      className="px-4 py-2 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
+                      style={{ backgroundColor: "#0075BE" }}
+                    >
+                      Next: Simulate Calls
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                      </svg>
+                    </a>
                   </div>
                 </div>
 
