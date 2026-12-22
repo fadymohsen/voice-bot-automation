@@ -16,6 +16,15 @@ export class FileReaderService {
     filePath: string,
     originalName: string,
   ): Promise<string> {
+    const text = await this.parseFile(filePath, originalName);
+    // Postgres jsonb rejects NUL characters
+    return text.replace(/\u0000/g, '');
+  }
+
+  private async parseFile(
+    filePath: string,
+    originalName: string,
+  ): Promise<string> {
     const resolved = this.resolvePath(filePath);
     const ext = path.extname(originalName).toLowerCase();
 
@@ -34,11 +43,11 @@ export class FileReaderService {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const pdfParse = require('pdf-parse');
-        const data = await pdfParse(buffer);
+        const data = await pdfParse(new Uint8Array(buffer)); // copy: pooled Buffers break parsing
         return data.text as string;
       } catch (err) {
         this.logger.error(`PDF parse failed for ${originalName}`, err);
-        return buffer.toString('utf-8');
+        return '';
       }
     }
 
