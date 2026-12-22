@@ -385,15 +385,15 @@ export default function UploadDocs() {
                     Delete & Start Over
                   </button>
                   <a
-                    href={uploadedFiles.length >= 2
+                    href={uploadedFiles.length >= 1
                       ? `/step-2-generate-test-cases?kbId=${uploaded.id}&kbName=${encodeURIComponent(kbName || uploaded.name)}&files=${encodeURIComponent(uploadedFiles.map(f => f.name).join(","))}`
                       : "#"}
-                    aria-disabled={uploadedFiles.length < 2}
-                    className={`px-5 py-2.5 rounded-full text-sm font-semibold text-white flex items-center gap-1.5 transition-opacity ${uploadedFiles.length >= 2 ? "hover:opacity-90" : "opacity-40 pointer-events-none cursor-not-allowed"}`}
+                    aria-disabled={uploadedFiles.length < 1}
+                    className={`px-5 py-2.5 rounded-full text-sm font-semibold text-white flex items-center gap-1.5 transition-opacity ${uploadedFiles.length >= 1 ? "hover:opacity-90" : "opacity-40 pointer-events-none cursor-not-allowed"}`}
                     style={{ backgroundColor: "#0075BE" }}
                   >
-                    {uploadedFiles.length < 2
-                      ? `Add ${2 - uploadedFiles.length} more file${2 - uploadedFiles.length !== 1 ? "s" : ""} to proceed`
+                    {uploadedFiles.length < 1
+                      ? "Add a file to proceed"
                       : "Next: Generate Test Cases"}
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
