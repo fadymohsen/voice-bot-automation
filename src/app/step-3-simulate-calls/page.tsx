@@ -416,8 +416,14 @@ function SimulateCallsContent() {
                     </div>
                     <button
                       onClick={() => setConfigDone(false)}
-                      className="text-xs text-gray-400 underline underline-offset-2 hover:text-gray-600 ml-1"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ml-1"
+                      style={{ borderColor: "#0075BE", color: "#0075BE", background: "#fff" }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "#e8f3fb"; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "#fff"; }}
                     >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                      </svg>
                       Edit
                     </button>
                   </div>
