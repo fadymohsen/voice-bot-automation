@@ -304,6 +304,19 @@ function GenerateTestCasesContent() {
 
           {/* Main content */}
           <div className="flex-1 min-w-0">
+            {/* Back to Step 1 */}
+            <div className="mb-5">
+              <a
+                href="/step-1-upload-docs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 19.5-7.5-7.5 7.5-7.5" />
+                </svg>
+                Back to Upload
+              </a>
+            </div>
+
             <div className="mb-8">
               <span className="text-xs font-bold" style={{ color: "#0075BE" }}>02</span>
               <h2 className="text-2xl font-bold text-gray-900 mt-1 mb-2">
