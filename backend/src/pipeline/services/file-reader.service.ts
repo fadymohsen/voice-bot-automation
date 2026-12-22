@@ -17,8 +17,17 @@ export class FileReaderService {
     originalName: string,
   ): Promise<string> {
     const text = await this.parseFile(filePath, originalName);
-    // Postgres jsonb rejects NUL characters
-    return text.replace(/\u0000/g, '');
+    return this.sanitizeForPostgres(text);
+  }
+
+  private sanitizeForPostgres(text: string): string {
+    return text
+      // Remove NUL bytes
+      .replace(/\u0000/g, '')
+      // Remove lone UTF-16 surrogates (Postgres JSONB rejects them)
+      .replace(/[\uD800-\uDFFF]/g, '')
+      // Remove other non-printable control chars (keep \t \n \r)
+      .replace(/[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
   }
 
   private async parseFile(
