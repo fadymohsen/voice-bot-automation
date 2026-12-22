@@ -116,6 +116,13 @@ function SimulateCallsContent() {
     setConfigDone(true);
   }
 
+  function handleRetry() {
+    setStatus(null);
+    setSimulating(false);
+    setSimError(null);
+    if (pollRef.current) clearInterval(pollRef.current);
+  }
+
   // Poll run status every 5 s
   useEffect(() => {
     if (!testRunId) return;
@@ -288,6 +295,18 @@ function SimulateCallsContent() {
                     </div>
                   ))}
                 </div>
+                {status.status === "failed" && (
+                  <div className="mt-4 pt-4 border-t border-red-100 flex items-center justify-between gap-3 flex-wrap">
+                    <p className="text-xs text-red-400">{status.failedCases} call{status.failedCases !== 1 ? "s" : ""} did not pass. You can retry to re-run the full simulation.</p>
+                    <button
+                      onClick={handleRetry}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                      Retry Simulation
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -530,7 +549,14 @@ function SimulateCallsContent() {
 
             {/* Next */}
             {isDone && (
-              <div className="flex justify-end pt-2">
+              <div className="flex items-center justify-between pt-2 gap-3 flex-wrap">
+                <button
+                  onClick={handleRetry}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                  Retry Simulation
+                </button>
                 <a
                   href={`/step-4-score-transcripts?testRunId=${testRunId}&kbName=${encodeURIComponent(kbName)}`}
                   className="px-6 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
