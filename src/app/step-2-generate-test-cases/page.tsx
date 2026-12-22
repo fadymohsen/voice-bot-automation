@@ -453,16 +453,24 @@ function GenerateTestCasesContent() {
 
                 {/* Excel-style test cases table */}
                 <div className="rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs border-collapse" style={{ minWidth: 900 }}>
+                    <table className="w-full text-xs border-collapse table-fixed">
+                      <colgroup>
+                        <col style={{ width: "3%" }} />
+                        <col style={{ width: "6%" }} />
+                        <col style={{ width: "14%" }} />
+                        <col style={{ width: "8%" }} />
+                        <col style={{ width: "17%" }} />
+                        <col style={{ width: "26%" }} />
+                        <col style={{ width: "26%" }} />
+                      </colgroup>
                       <thead>
                         <tr style={{ background: "#0075BE" }}>
                           {/* row-number gutter */}
-                          <th className="w-8 border-r border-blue-400 px-2 py-2.5 text-center text-[10px] font-semibold text-blue-100 select-none" style={{ background: "#005fa3" }}>#</th>
-                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white whitespace-nowrap w-20">TC-ID</th>
-                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white whitespace-nowrap w-40">Test Name</th>
-                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white w-20 whitespace-nowrap">Type</th>
-                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white w-52">Description</th>
+                          <th className="border-r border-blue-400 px-2 py-2.5 text-center text-[10px] font-semibold text-blue-100 select-none" style={{ background: "#005fa3" }}>#</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white">TC-ID</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white">Test Name</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white">Type</th>
+                          <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white">Description</th>
                           <th className="border-r border-blue-400 px-3 py-2.5 text-left text-[11px] font-semibold text-white">Steps / Question</th>
                           <th className="px-3 py-2.5 text-left text-[11px] font-semibold text-white">Expected Result / Answer</th>
                         </tr>
@@ -501,13 +509,13 @@ function GenerateTestCasesContent() {
                               <td className="px-3 py-2 align-top" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
                                 {typeBadge}
                               </td>
-                              <td className="px-3 py-2 align-top text-gray-600 leading-relaxed" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                              <td className="px-3 py-2 align-top text-gray-600 leading-relaxed break-words" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
                                 {tc.description}
                               </td>
-                              <td className="px-3 py-2 align-top text-gray-800 leading-relaxed" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
+                              <td className="px-3 py-2 align-top text-gray-800 leading-relaxed break-words" style={{ borderRight: `1px solid ${borderColor}`, borderBottom: `1px solid ${borderColor}` }}>
                                 {tc.question}
                               </td>
-                              <td className="px-3 py-2 align-top text-gray-600 leading-relaxed" style={{ borderBottom: `1px solid ${borderColor}` }}>
+                              <td className="px-3 py-2 align-top text-gray-600 leading-relaxed break-words" style={{ borderBottom: `1px solid ${borderColor}` }}>
                                 {tc.expectedAnswer}
                               </td>
                             </tr>
@@ -515,7 +523,6 @@ function GenerateTestCasesContent() {
                         })}
                       </tbody>
                     </table>
-                  </div>
                   {/* Footer row like Excel status bar */}
                   <div className="flex items-center gap-6 px-4 py-2 bg-gray-50 border-t border-gray-200 text-[10px] text-gray-400">
                     <span>Total: <strong className="text-gray-600">{testCases.length}</strong></span>
