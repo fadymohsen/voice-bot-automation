@@ -335,25 +335,31 @@ function SimulateCallsContent() {
                   {/* Language + Accent row */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Caller Language</label>
+                      <label className="block text-xs font-semibold mb-1.5" style={{ color: simLang ? "#0075BE" : "#374151" }}>Caller Language</label>
                       <select
                         value={simLang}
                         onChange={e => setSimLang(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#0075BE]"
+                        className="w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none transition-all"
+                        style={simLang
+                          ? { border: "2px solid #0075BE", background: "#f0f7fd", color: "#0075BE", fontWeight: 600 }
+                          : { border: "1.5px solid #d1d5db", background: "#fff", color: "#9ca3af" }}
                       >
-                        <option value="">Select language…</option>
-                        {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                        <option value="" disabled style={{ color: "#9ca3af" }}>Select language…</option>
+                        {LANGUAGES.map(l => <option key={l.value} value={l.value} style={{ color: "#111827", fontWeight: 400 }}>{l.label}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Caller Accent</label>
+                      <label className="block text-xs font-semibold mb-1.5" style={{ color: simAccent ? "#0075BE" : "#374151" }}>Caller Accent</label>
                       <select
                         value={simAccent}
                         onChange={e => setSimAccent(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#0075BE]"
+                        className="w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none transition-all"
+                        style={simAccent
+                          ? { border: "2px solid #0075BE", background: "#f0f7fd", color: "#0075BE", fontWeight: 600 }
+                          : { border: "1.5px solid #d1d5db", background: "#fff", color: "#9ca3af" }}
                       >
-                        <option value="">Select accent…</option>
-                        {ACCENTS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                        <option value="" disabled style={{ color: "#9ca3af" }}>Select accent…</option>
+                        {ACCENTS.map(a => <option key={a.value} value={a.value} style={{ color: "#111827", fontWeight: 400 }}>{a.label}</option>)}
                       </select>
                     </div>
                   </div>
@@ -367,11 +373,10 @@ function SimulateCallsContent() {
                           key={sys.value}
                           type="button"
                           onClick={() => setSimSystem(sys.value)}
-                          className={`flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-semibold transition-all ${
-                            simSystem === sys.value
-                              ? "border-[#0075BE] bg-[#e8f3fb] text-[#0075BE]"
-                              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-                          }`}
+                          className="flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-semibold transition-all"
+                          style={simSystem === sys.value
+                            ? { borderColor: "#0075BE", background: "#e8f3fb", color: "#0075BE" }
+                            : { borderColor: "#e5e7eb", background: "#fff", color: "#6b7280" }}
                         >
                           <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold ${
                             simSystem === sys.value ? "bg-[#0075BE] text-white" : "bg-gray-100 text-gray-500"
