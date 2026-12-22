@@ -38,6 +38,45 @@ const VOICES = [
   { label: "English US — Female (Jenny)", value: "en-US-JennyNeural" },
 ];
 
+const LANGUAGES = [
+  { label: "English (US)", value: "en-US" },
+  { label: "English (UK)", value: "en-GB" },
+  { label: "English (Australian)", value: "en-AU" },
+  { label: "Arabic (Gulf)", value: "ar-AE" },
+  { label: "Arabic (Egypt)", value: "ar-EG" },
+  { label: "Arabic (Saudi)", value: "ar-SA" },
+  { label: "French", value: "fr-FR" },
+  { label: "Spanish (Spain)", value: "es-ES" },
+  { label: "Spanish (Latin America)", value: "es-419" },
+  { label: "German", value: "de-DE" },
+  { label: "Portuguese (Brazil)", value: "pt-BR" },
+  { label: "Italian", value: "it-IT" },
+  { label: "Turkish", value: "tr-TR" },
+  { label: "Hindi", value: "hi-IN" },
+  { label: "Japanese", value: "ja-JP" },
+  { label: "Mandarin Chinese", value: "zh-CN" },
+];
+
+const ACCENTS = [
+  { label: "American Neutral", value: "american-neutral" },
+  { label: "British RP", value: "british-rp" },
+  { label: "Australian", value: "australian" },
+  { label: "Indian English", value: "indian-english" },
+  { label: "Gulf Arabic", value: "gulf-arabic" },
+  { label: "Egyptian Arabic", value: "egyptian-arabic" },
+  { label: "French-accented English", value: "french-accented" },
+  { label: "Spanish-accented English", value: "spanish-accented" },
+  { label: "German-accented English", value: "german-accented" },
+  { label: "South African", value: "south-african" },
+];
+
+const SYSTEMS = [
+  { label: "Genesys Cloud CX", value: "genesys", icon: "G" },
+  { label: "Sprinklr Care", value: "sprinklr", icon: "S" },
+  { label: "xCAI", value: "xcai", icon: "X" },
+  { label: "Kore XO", value: "kore", icon: "K" },
+];
+
 type RunStatus = "pending" | "running" | "passed" | "failed";
 interface StatusData {
   status: RunStatus;
@@ -64,6 +103,18 @@ function SimulateCallsContent() {
   const [simulating, setSimulating] = useState(false);
   const [simError, setSimError]     = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Pre-simulation config
+  const [simLang,   setSimLang]   = useState(() => loadPipeline().simLang   ?? "");
+  const [simAccent, setSimAccent] = useState(() => loadPipeline().simAccent ?? "");
+  const [simSystem, setSimSystem] = useState(() => loadPipeline().simSystem ?? "");
+  const [configDone, setConfigDone] = useState(() => !!(loadPipeline().simSystem));
+
+  function handleConfirmConfig() {
+    if (!simLang || !simAccent || !simSystem) return;
+    savePipeline({ simLang, simAccent, simSystem });
+    setConfigDone(true);
+  }
 
   // Poll run status every 5 s
   useEffect(() => {
@@ -254,6 +305,100 @@ function SimulateCallsContent() {
               </div>
             )}
 
+            {/* ── Pre-simulation config ── */}
+            {!configDone ? (
+              <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100" style={{ background: "#f7fbff" }}>
+                  <p className="text-sm font-bold text-gray-800">Configure Simulation</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Set the caller language, accent, and target system before running.</p>
+                </div>
+                <div className="px-5 py-5 space-y-5">
+                  {/* Language + Accent row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Caller Language</label>
+                      <select
+                        value={simLang}
+                        onChange={e => setSimLang(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#0075BE]"
+                      >
+                        <option value="">Select language…</option>
+                        {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Caller Accent</label>
+                      <select
+                        value={simAccent}
+                        onChange={e => setSimAccent(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#0075BE]"
+                      >
+                        <option value="">Select accent…</option>
+                        {ACCENTS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* System selector */}
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-2">Target System</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {SYSTEMS.map(sys => (
+                        <button
+                          key={sys.value}
+                          type="button"
+                          onClick={() => setSimSystem(sys.value)}
+                          className={`flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-semibold transition-all ${
+                            simSystem === sys.value
+                              ? "border-[#0075BE] bg-[#e8f3fb] text-[#0075BE]"
+                              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                          }`}
+                        >
+                          <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold ${
+                            simSystem === sys.value ? "bg-[#0075BE] text-white" : "bg-gray-100 text-gray-500"
+                          }`}>{sys.icon}</span>
+                          {sys.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handleConfirmConfig}
+                    disabled={!simLang || !simAccent || !simSystem}
+                    className="w-full py-3 rounded-xl text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                    style={{ backgroundColor: "#0075BE" }}
+                  >
+                    Confirm &amp; Choose Simulation Method
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Config summary chip */}
+                {!isDone && (
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-[#e8f3fb] rounded-full text-xs text-[#0075BE] font-semibold">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                      {LANGUAGES.find(l => l.value === simLang)?.label ?? simLang}
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-[#e8f3fb] rounded-full text-xs text-[#0075BE] font-semibold">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                      {ACCENTS.find(a => a.value === simAccent)?.label ?? simAccent}
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-[#e8f3fb] rounded-full text-xs text-[#0075BE] font-semibold">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                      {SYSTEMS.find(s => s.value === simSystem)?.label ?? simSystem}
+                    </div>
+                    <button
+                      onClick={() => setConfigDone(false)}
+                      className="text-xs text-gray-400 underline underline-offset-2 hover:text-gray-600 ml-1"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                )}
+
             {/* Options — hidden once done */}
             {!isDone && (
               <>
@@ -395,6 +540,8 @@ function SimulateCallsContent() {
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                 </a>
               </div>
+            )}
+              </>
             )}
           </div>
         </div>
