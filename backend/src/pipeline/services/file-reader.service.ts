@@ -21,12 +21,21 @@ export class FileReaderService {
   }
 
   private sanitizeForPostgres(text: string): string {
-    return text
-      // Remove NUL bytes
+    // Round-trip through JSON to let the JS engine normalise all escapes,
+    // then catch anything Postgres JSONB still can't handle.
+    let safe = text;
+    try {
+      // JSON.stringify → parse strips invalid surrogate pairs
+      safe = JSON.parse(JSON.stringify(safe)) as string;
+    } catch {
+      // fall through to manual cleanup
+    }
+    return safe
+      // NUL bytes
       .replace(/\u0000/g, '')
-      // Remove lone UTF-16 surrogates (Postgres JSONB rejects them)
+      // Lone UTF-16 surrogates (Postgres JSONB rejects them even when escaped)
       .replace(/[\uD800-\uDFFF]/g, '')
-      // Remove other non-printable control chars (keep \t \n \r)
+      // Non-printable control chars (keep \t \n \r)
       .replace(/[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
   }
 

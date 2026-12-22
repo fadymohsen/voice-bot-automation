@@ -23,7 +23,7 @@ export class KnowledgeBaseService {
       fileCount: uploadedFiles.length,
       status: KBStatus.PROCESSING,
       files: await Promise.all(uploadedFiles.map(async (f) => ({
-        name: f.originalname,
+        name: f.originalname.replace(/\u0000/g, '').replace(/[\uD800-\uDFFF]/g, ''),
         size: f.size,
         type: f.mimetype,
         path: f.path,
