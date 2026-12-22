@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const STEPS = [
   { n: "01", title: "Upload Knowledge Base" },
@@ -38,6 +38,7 @@ export default function UploadDocs() {
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingUpload, setPendingUpload] = useState(false);
   const [uploaded, setUploaded] = useState<{ id: string; name: string } | null>(saved?.uploaded ?? null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>(saved?.uploadedFiles ?? []);
   const [kbName, setKbName] = useState<string>(saved?.kbName ?? '');
@@ -61,8 +62,10 @@ export default function UploadDocs() {
   function addFiles(incoming: FileList | null) {
     if (!incoming) return;
     const next = Array.from(incoming).filter((f) => !files.find((e) => e.name === f.name));
+    if (next.length === 0) return;
     setFiles((prev) => [...prev, ...next]);
     setError(null);
+    setPendingUpload(true);
   }
 
   function removeFile(name: string) {
@@ -75,14 +78,22 @@ export default function UploadDocs() {
     addFiles(e.dataTransfer.files);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (files.length === 0 || uploading || !testCaseTitle.trim()) return;
+  // Auto-upload when files are added and title is present
+  useEffect(() => {
+    if (pendingUpload && files.length > 0 && testCaseTitle.trim() && !uploading && !uploaded) {
+      setPendingUpload(false);
+      doUpload(files);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingUpload, files, testCaseTitle]);
+
+  async function doUpload(filesToUpload: File[]) {
+    if (filesToUpload.length === 0 || uploading || !testCaseTitle.trim()) return;
     setUploading(true);
     setError(null);
     try {
       const form = new FormData();
-      files.forEach((f) => form.append("files", f));
+      filesToUpload.forEach((f) => form.append("files", f));
       form.append("title", testCaseTitle.trim());
       const token = typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
       const headers: Record<string, string> = {};
@@ -99,7 +110,7 @@ export default function UploadDocs() {
       const data = await res.json();
       const title = testCaseTitle.trim();
       const uploadedObj = { id: data.id, name: title };
-      const uploadedFilesList = files.map(f => ({ name: f.name, size: f.size, ext: f.name.split(".").pop() ?? "" }));
+      const uploadedFilesList = filesToUpload.map(f => ({ name: f.name, size: f.size, ext: f.name.split(".").pop() ?? "" }));
       setUploaded(uploadedObj);
       setKbName(title);
       setUploadedFiles(uploadedFilesList);
@@ -381,57 +392,34 @@ export default function UploadDocs() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-5">
 
-                {/* Test Case Title + Submit side by side */}
-                <div className="flex items-end gap-3">
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                      Test Case Title <span className="text-red-400">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      autoComplete="off"
-                      placeholder="e.g. IST Project Automation Testing Round 01"
-                      value={testCaseTitle}
-                      onChange={e => { setTestCaseTitle(e.target.value); saveSession({ testCaseTitle: e.target.value }); }}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:border-transparent"
-                      style={{ focusRingColor: "#0075BE" } as React.CSSProperties}
-                      onFocus={e => e.currentTarget.style.boxShadow = '0 0 0 2px #0075BE33'}
-                      onBlur={e => e.currentTarget.style.boxShadow = ''}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={files.length === 0 || uploading || !testCaseTitle.trim()}
-                    className="shrink-0 px-6 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity disabled:opacity-40 flex items-center gap-2"
-                    style={{ backgroundColor: "#0075BE" }}
-                  >
-                    {uploading ? (
-                      <>
-                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                        </svg>
-                        Uploading...
-                      </>
-                    ) : !testCaseTitle.trim() ? (
-                      "Enter a title"
-                    ) : files.length === 0 ? (
-                      "Add files"
-                    ) : (
-                      `Upload ${files.length} file${files.length > 1 ? "s" : ""}`
-                    )}
-                  </button>
+                {/* Test Case Title — full width */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Test Case Title <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    placeholder="e.g. IST Project Automation Testing Round 01"
+                    value={testCaseTitle}
+                    onChange={e => { setTestCaseTitle(e.target.value); saveSession({ testCaseTitle: e.target.value }); }}
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none"
+                    onFocus={e => e.currentTarget.style.boxShadow = '0 0 0 2px #0075BE33'}
+                    onBlur={e => e.currentTarget.style.boxShadow = ''}
+                  />
+                  {pendingUpload && !testCaseTitle.trim() && (
+                    <p className="text-xs text-amber-600 mt-1.5">Enter a title above — files will upload automatically once you do.</p>
+                  )}
                 </div>
 
                 {/* Drop zone */}
                 <div
-                  onClick={() => inputRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onClick={() => !uploading && inputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragging(true); }}
                   onDragLeave={() => setDragging(false)}
-                  onDrop={handleDrop}
+                  onDrop={e => { if (!uploading) handleDrop(e); }}
                   className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors px-8 py-14 text-center ${
                     dragging
                       ? "border-[#0075BE] bg-blue-50"
@@ -484,12 +472,23 @@ export default function UploadDocs() {
                   </ul>
                 )}
 
+                {/* Uploading indicator */}
+                {uploading && (
+                  <div className="rounded-xl border border-blue-100 bg-blue-50 px-5 py-4 flex items-center gap-3">
+                    <svg className="w-5 h-5 animate-spin shrink-0" style={{ color: "#0075BE" }} fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                    <p className="text-sm font-semibold" style={{ color: "#0075BE" }}>Uploading files…</p>
+                  </div>
+                )}
+
                 {/* Error */}
                 {error && (
                   <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-3">{error}</p>
                 )}
 
-              </form>
+              </div>
             )}
           </div>
         </div>
@@ -508,11 +507,11 @@ export default function UploadDocs() {
             Home
           </a>
           <a
-            href={uploaded
+            href={uploaded && uploadedFiles.length >= 2
               ? `/step-2-generate-test-cases?kbId=${uploaded.id}&kbName=${encodeURIComponent(kbName || uploaded.name)}&files=${encodeURIComponent(uploadedFiles.map(f => f.name).join(","))}`
               : "#"}
-            aria-disabled={!uploaded}
-            className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity ${uploaded ? "hover:opacity-90" : "opacity-40 pointer-events-none cursor-not-allowed"}`}
+            aria-disabled={!uploaded || uploadedFiles.length < 2}
+            className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold text-white transition-opacity ${uploaded && uploadedFiles.length >= 2 ? "hover:opacity-90" : "opacity-40 pointer-events-none cursor-not-allowed"}`}
             style={{ backgroundColor: "#0075BE" }}
           >
             Generate Test Cases
