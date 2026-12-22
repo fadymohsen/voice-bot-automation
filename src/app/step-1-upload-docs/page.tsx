@@ -34,7 +34,8 @@ function savePipeline(patch: Record<string, unknown>) {
 
 export default function UploadDocs() {
   const saved = loadSession();
-  const [testCaseTitle, setTestCaseTitle] = useState<string>(saved?.testCaseTitle ?? '');
+  // Only restore title if there's a previously completed upload; otherwise start blank
+  const [testCaseTitle, setTestCaseTitle] = useState<string>(saved?.uploaded ? (saved?.testCaseTitle ?? '') : '');
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,11 +66,10 @@ export default function UploadDocs() {
     if (!incoming) return;
     const next = Array.from(incoming).filter((f) => !files.find((e) => e.name === f.name));
     if (next.length === 0) return;
-    // Auto-generate title from first filename if field is empty
+    // Auto-generate title from first filename if field is empty (don't persist until upload succeeds)
     if (!titleRef.current.trim()) {
       const auto = next[0].name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
       setTestCaseTitle(auto);
-      saveSession({ testCaseTitle: auto });
       titleRef.current = auto;
     }
     setFiles((prev) => [...prev, ...next]);
