@@ -49,6 +49,8 @@ export default function UploadDocs() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const addMoreRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef(testCaseTitle);
+  useEffect(() => { titleRef.current = testCaseTitle; }, [testCaseTitle]);
 
   function saveSession(patch: Record<string, unknown>) {
     try {
@@ -63,6 +65,13 @@ export default function UploadDocs() {
     if (!incoming) return;
     const next = Array.from(incoming).filter((f) => !files.find((e) => e.name === f.name));
     if (next.length === 0) return;
+    // Auto-generate title from first filename if field is empty
+    if (!titleRef.current.trim()) {
+      const auto = next[0].name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+      setTestCaseTitle(auto);
+      saveSession({ testCaseTitle: auto });
+      titleRef.current = auto;
+    }
     setFiles((prev) => [...prev, ...next]);
     setError(null);
     setPendingUpload(true);
@@ -78,14 +87,14 @@ export default function UploadDocs() {
     addFiles(e.dataTransfer.files);
   }
 
-  // Auto-upload when files are added and title is present
+  // Auto-upload when files are added — fires only on file/pendingUpload change, not on every keystroke
   useEffect(() => {
-    if (pendingUpload && files.length > 0 && testCaseTitle.trim() && !uploading && !uploaded) {
+    if (pendingUpload && files.length > 0 && titleRef.current.trim() && !uploading && !uploaded) {
       setPendingUpload(false);
       doUpload(files);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingUpload, files, testCaseTitle]);
+  }, [pendingUpload, files]);
 
   async function doUpload(filesToUpload: File[]) {
     if (filesToUpload.length === 0 || uploading || !testCaseTitle.trim()) return;
@@ -419,9 +428,6 @@ export default function UploadDocs() {
                     onFocus={e => e.currentTarget.style.boxShadow = '0 0 0 2px #0075BE33'}
                     onBlur={e => e.currentTarget.style.boxShadow = ''}
                   />
-                  {pendingUpload && !testCaseTitle.trim() && (
-                    <p className="text-xs text-amber-600 mt-1.5">Enter a title above — files will upload automatically once you do.</p>
-                  )}
                 </div>
 
                 {/* Drop zone */}
