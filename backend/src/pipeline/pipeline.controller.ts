@@ -140,6 +140,24 @@ export class PipelineController {
   }
 
   /**
+   * Download test cases formatted for the Voice Bot Tester Chrome extension (FAQ mode).
+   * Sheet name "Test Cases" with the exact column headers the extension expects.
+   */
+  @Public()
+  @Get('test-cases/:testRunId/extension-export')
+  async exportForExtension(
+    @Param('testRunId', ParseUUIDPipe) testRunId: string,
+    @Query('lang') lang: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.service.exportForExtension(testRunId, lang ?? 'ar');
+    (res as unknown as import('express').Response)
+      .set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .set('Content-Disposition', `attachment; filename="vbt-test-cases-${testRunId.slice(0, 8)}.xlsx"`)
+      .send(buffer);
+  }
+
+  /**
    * Returns a voice_scenarios.json for the kore-xo-testing runner.
    * ?voice= overrides the default TTS voice (default: ar-AE-FatimaNeural).
    */

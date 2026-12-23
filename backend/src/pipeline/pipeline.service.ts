@@ -204,6 +204,43 @@ export class PipelineService {
     return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
   }
 
+  // ── Export test cases for the Voice Bot Tester Chrome extension ──────────
+
+  async exportForExtension(testRunId: string, lang: string): Promise<Buffer> {
+    const testCases = await this.testCaseRepo.find({
+      where: { testRunId },
+      order: { createdAt: 'ASC' },
+    });
+
+    // Format matches scoring.js header aliases expected by the extension:
+    // TC ID, Language, DTMF, Step, Step Type, Customer utterance, Audio, Expected answer
+    const rows: (string | number)[][] = [
+      ['TC ID', 'Language', 'DTMF', 'Step', 'Step Type', 'Customer utterance', 'Audio', 'Expected answer'],
+      ...testCases.map((tc, i) => {
+        const tcId = `TC-${String(i + 1).padStart(3, '0')}`;
+        return [
+          tcId,
+          lang || 'ar',
+          'none',
+          1,
+          'Knowledge base',
+          tc.question,
+          tcId,
+          tc.expectedAnswer,
+        ];
+      }),
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 8 }, { wch: 12 }, { wch: 6 }, { wch: 6 },
+      { wch: 16 }, { wch: 55 }, { wch: 12 }, { wch: 70 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, 'Test Cases');
+    return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  }
+
   // ── Entry point ───────────────────────────────────────────────────────────
 
   async startPipeline(testRunId: string, kbText: string): Promise<void> {
