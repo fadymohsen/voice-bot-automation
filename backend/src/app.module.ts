@@ -12,6 +12,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { UserRequestsModule } from './user-requests/user-requests.module';
 import { JwtAuthGuard } from './auth/jwt.guard';
+import { LiveRunModule } from './live-run/live-run.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { JwtAuthGuard } from './auth/jwt.guard';
     UsersModule,
     AuthModule,
     UserRequestsModule,
+    LiveRunModule,
   ],
   controllers: [AppController],
   providers: [
