@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 const STEPS = [
   { n: "01", title: "Upload Knowledge Base" },
   { n: "02", title: "Generate Test Cases" },
-  { n: "03", title: "Simulate Live Calls" },
+  { n: "03", title: "Run Live Calls" },
   { n: "04", title: "Score Transcripts" },
   { n: "05", title: "Share Your Feedback" },
 ];
