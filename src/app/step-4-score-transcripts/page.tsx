@@ -146,7 +146,7 @@ function ScoreTranscriptsContent() {
   function connectSocket() {
     if (socketRef.current?.connected) return;
     const wsUrl = API.replace(/\/api$/, "");
-    const sock = io(wsUrl, { path: "/socket.io", transports: ["websocket"], namespace: "/live-run" });
+    const sock = io(`${wsUrl}/live-run`, { path: "/socket.io", transports: ["websocket"] });
     socketRef.current = sock;
 
     sock.on("connect", () => {
